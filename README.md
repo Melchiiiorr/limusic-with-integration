@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **Unofficial fork** of [SimoHypers/limusic](https://github.com/SimoHypers/limusic), which is where Limusic is made.
+> It adds a companion server compatible with YouTube Music Desktop App, for Macro Deck. What differs is in [FORK.md](FORK.md).
+> Don't report this fork's problems upstream.
+
 <div align="center">
 
 <img src="./assets/docs/limusic-github-image.png" alt="Limusic Banner" width="100%">

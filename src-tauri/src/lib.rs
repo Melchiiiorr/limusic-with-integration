@@ -13,6 +13,8 @@ mod db;
 mod devicelink;
 mod diagnostics;
 mod discord;
+#[cfg(test)]
+mod fork;
 mod hotkeys;
 mod http;
 mod import;

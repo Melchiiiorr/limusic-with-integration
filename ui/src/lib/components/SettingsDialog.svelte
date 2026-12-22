@@ -227,7 +227,7 @@
 				version,
 				system
 			});
-			await api.openExternal(`https://github.com/SimoHypers/limusic/issues/new?${q}`);
+			await api.openExternal(`https://github.com/Melchiiiorr/limusic-with-integration/issues/new?${q}`);
 		} catch (e) {
 			diagError = String(e);
 		}
@@ -1384,6 +1384,9 @@
 							</div>
 							<p class="mt-1.5 max-w-prose text-xs leading-relaxed text-muted-foreground">
 								{t('settings.about.description')}
+							</p>
+							<p class="mt-1.5 max-w-prose text-xs leading-relaxed text-muted-foreground">
+								{t('settings.about.fork_notice')}
 							</p>
 						</div>
 

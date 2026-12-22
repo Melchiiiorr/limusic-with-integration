@@ -619,6 +619,7 @@
 			"other_hint": "Journaux, illustrations issues de vos fichiers locaux et petits fichiers dont Limusic a besoin pour lire les morceaux."
 		},
 		"about": {
+			"fork_notice": "Version modifiée non officielle, par Melchiiiorr (github.com/Melchiiiorr/limusic-with-integration). Limusic est créé par SimoHypers (github.com/SimoHypers/limusic) : merci de ne pas lui signaler les problèmes de cette version.",
 			"description": "Un lecteur de musique de bureau élégant, rapide et léger, propulsé par Tauri et Svelte.",
 			"version": "Version {version}",
 			"check_updates": "Rechercher des mises à jour",
