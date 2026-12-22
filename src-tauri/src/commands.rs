@@ -1925,6 +1925,7 @@ pub(crate) async fn write_rating(
         state.db.remove_playlist_track(LIKED_MUSIC_ID, video_id);
     }
     state.set_queue_rating(video_id, rating).await;
+    crate::companion::notify(&state.app, crate::companion::Change::State);
     Ok(())
 }
 
@@ -2215,7 +2216,9 @@ pub async fn create_playlist(
         return Ok(format!("{LOCAL_PLAYLIST_PREFIX}{id}"));
     }
     let client = require_login(&state)?;
-    state.it.create_playlist(client, &title).await.map_err(|e| e.to_string())
+    let id = state.it.create_playlist(client, &title).await.map_err(|e| e.to_string())?;
+    crate::companion::playlist_created(&state.app, &id, &title);
+    Ok(id)
 }
 
 /// Open a playlist you own to collaborators, or close it again. Opening answers a fresh invite
@@ -2571,6 +2574,7 @@ pub async fn delete_playlist(state: St<'_>, playlist_id: String) -> Result<(), S
     }
     let client = editable_playlist(&state, &playlist_id)?;
     state.it.delete_playlist(client, &playlist_id).await.map_err(|e| e.to_string())?;
+    crate::companion::playlist_deleted(&state.app, &playlist_id);
     state.db.forget_playlist(&playlist_id);
     state.db.delete_setting(&collab_key(&playlist_id));
     crate::import::forget_source(&state, &playlist_id);

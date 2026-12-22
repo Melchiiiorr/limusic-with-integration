@@ -84,6 +84,8 @@ zip = { version = "4", default-features = false, features = ["deflate-flate2"] }
 csv = "1"
 strsim = "0.11"
 unicode-normalization = "0.1"
+# Socket.IO for the companion server (companion/), on the hyper above.
+socketioxide = { version = "0.19.2", default-features = false }
 
 [dev-dependencies]
 # Mock runtime for the IPC guard test (lib.rs `only_ui`).
