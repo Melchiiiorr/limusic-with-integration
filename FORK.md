@@ -1,0 +1,143 @@
+# This fork
+
+Unofficial fork of [SimoHypers/limusic](https://github.com/SimoHypers/limusic), GPL-3.0 like upstream.
+It adds a companion server compatible with [YouTube Music Desktop App](https://github.com/ytmdesktop/ytmdesktop)'s
+API v1, so Macro Deck can drive Limusic, and it updates itself from this repository.
+
+Problems go to this repository's issues, never upstream.
+
+- Where it stands against upstream, and what was left out: [UPSTREAM.md](UPSTREAM.md)
+- Trying it with Macro Deck: [docs/MACRO-DECK.md](docs/MACRO-DECK.md) (in French)
+
+## Files only this fork has
+
+They cannot conflict.
+
+| Path | What |
+| --- | --- |
+| `src-tauri/src/companion/` | The server. Its `mod.rs` says what each file does. |
+| `src-tauri/src/fork.rs` | Tests: no official update address, issue address or signing key is left. |
+| `ui/src/lib/companion.svelte.ts` | The server's state, for the page. |
+| `ui/src/lib/components/IntegrationsSettings.svelte`, `CompanionPrompt.svelte` | The settings tab and the approval prompt. |
+| `scripts/companion-e2e/` | The official Socket.IO client against our server. |
+| `scripts/fork/` | Version number and signature check for releases. |
+| `.github/workflows/fork-release.yml`, `.github/actions/fork-windows-setup/` | The release workflow. |
+
+## Upstream files this fork changes
+
+If one conflicts, take upstream's version and redo the change in the last column.
+
+| File | Why | To redo |
+| --- | --- | --- |
+| `src-tauri/Cargo.toml` | Socket.IO server | The `socketioxide` line and its comment, under `[dependencies]`. |
+| `Cargo.lock` | Follows it | Take upstream's, then `cargo check -p limusic-app`. |
+| `src-tauri/src/lib.rs` | Plugs the server in | `mod companion;`, `#[cfg(test)] mod fork;`, `companion::init(&handle);` in `setup` once `AppState` is managed, and the five `companion::companion_*` commands in `generate_handler!`. |
+| `src-tauri/src/commands.rs` | Changes no event announces | `companion::notify(&state.app, Change::State)` at the end of `write_rating`, `playlist_created` in `create_playlist`, `playlist_deleted` in `delete_playlist`. |
+| `src-tauri/src/commands.rs` | Updates | `release_notes` and `BETA_MANIFEST` point here, at `releases/latest`. |
+| `src-tauri/src/hotkeys.rs` | The server likes like the hotkey does | `toggle_liked_music` is `pub(crate)`. |
+| `src-tauri/src/native.rs` | No official native app | `MANIFEST` points here; `const HANDOFF: bool = false` makes `key()` answer `None` and `hand_over()` return. |
+| `src-tauri/tauri.conf.json` | Updates | `plugins.updater.endpoints` and `pubkey`. Never the `identifier`: it is the user's profile. |
+| `ui/src/lib/updater.svelte.ts` | Updates | `RELEASES_URL`. |
+| `ui/src/lib/components/SettingsDialog.svelte` | The tab, the issue address, the notice | The `integrations` entry in `TABS` and its branch, the two imports, the address in `openBugForm`, `fork_notice` in About. |
+| `ui/src/lib/settings-search.ts` | The tab is searchable | `'integrations'` in `SettingsTab`, and its two entries in `TABLE`. |
+| `ui/src/routes/+layout.svelte` | The approval prompt | The import and `<CompanionPrompt />`, beside `<LinkSharePrompt />`. |
+| `ui/src/lib/locales/en.json`, `fr.json` | Texts | `settings.integrations`, `settings.tabs.integrations` and `_hint`, `settings.about.fork_notice`. |
+| `README.md` | Says it is a fork | The notice at the top. |
+
+Left as they are, on purpose: links to upstream in the credits, Discord and Ko-fi buttons, the address
+of the repository in the User-Agent sent to lyrics services and ListenBrainz (the version in it ends in
+`.fork.N`), and the pinned libmpv download, which upstream hosts and whose SHA-256 is checked.
+`scripts/release.sh` and `scripts/announce.sh` are upstream's: do not run them.
+
+## Merging from upstream
+
+```
+git fetch upstream
+git switch -c sync/upstream master
+git merge upstream/master
+```
+
+Then settle conflicts with the table above, update `UPSTREAM.md`, and run every check in `CLAUDE.md`.
+Compare two files by hand each time, nothing merges them: `.github/workflows/windows-release.yml` and
+`fork-release.yml` (with its action). A new libmpv, Tauri CLI or build step there has to be copied here.
+
+```
+git diff <last merged commit> upstream/master -- .github/workflows/windows-release.yml
+```
+
+Leave the version lines as upstream has them. Look also at new UI events: `EVENTS` in `companion/mod.rs`
+lists the ones after which the state is sent again.
+
+## Versions
+
+Upstream's version, then this fork's number, which is the workflow's run number:
+`1.6.0-rc.5.fork.7`, and `1.6.0-release.fork.8` once upstream is on a plain 1.6.0. Not `1.6.0-fork.8`:
+`fork` sorts before `rc`, so the updater would take it for older. `scripts/fork/set-version.mjs` writes it
+at build time and nothing commits it.
+
+Installed copies only ever move up. To undo a bad release, publish a newer one built from the older code.
+
+## Releasing
+
+1. GitHub > Actions > *Fork release (Windows)* > Run workflow, on `master`.
+2. It runs the tests and builds the signed installer. If both pass, it leaves a **draft** release.
+3. Install the draft's `-setup.exe` and try it.
+4. Write the notes and publish the draft. From then on, installed copies are offered it.
+
+### Once, on GitHub
+
+- Actions tab: enable workflows (GitHub switches them off on a fork).
+- Settings > General > Features: tick Issues, for the *Report a problem* button in the app.
+- Switch off the workflows that are not used:
+
+```
+gh workflow disable website.yml -R Melchiiiorr/limusic-with-integration
+gh workflow disable pr-gate.yml -R Melchiiiorr/limusic-with-integration
+gh workflow disable stream-health.yml -R Melchiiiorr/limusic-with-integration
+gh workflow disable mac-retry.yml -R Melchiiiorr/limusic-with-integration
+gh workflow disable macos-release.yml -R Melchiiiorr/limusic-with-integration
+gh workflow disable linux-release.yml -R Melchiiiorr/limusic-with-integration
+gh workflow disable windows-release.yml -R Melchiiiorr/limusic-with-integration
+gh workflow disable karaoke-macos.yml -R Melchiiiorr/limusic-with-integration
+gh workflow disable karaoke-gpu-linux.yml -R Melchiiiorr/limusic-with-integration
+```
+
+`checks.yml` can stay on: it runs the tests on every push to `master`.
+
+### Signing key
+
+Installed copies only accept an update signed with this fork's private key. Its owner makes it, on their
+own computer. It asks for a password:
+
+```
+npx --yes @tauri-apps/cli@2.11.5 signer generate -w "$HOME\.tauri\limusic-fork.key"
+```
+
+The private key goes in the repository's secrets, never in the repository, a chat or a log:
+
+```
+Get-Content -Raw "$HOME\.tauri\limusic-fork.key" | gh secret set TAURI_SIGNING_PRIVATE_KEY -R Melchiiiorr/limusic-with-integration
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD -R Melchiiiorr/limusic-with-integration
+```
+
+The content of `limusic-fork.key.pub`, which is public, goes in `plugins.updater.pubkey` in
+`src-tauri/tauri.conf.json`.
+
+**Keep a copy of the key file and its password somewhere safe.** Without them no installed copy can be
+updated again: every one has to be installed anew by hand.
+
+`LASTFM_API_KEY` and `LASTFM_API_SECRET` are optional. Without them the app is built without Last.fm.
+
+## Installing, and going back
+
+The installer replaces the official app and keeps its profile, `%APPDATA%\com.limusic.desktop`. Back it up
+first. From 1.6.0 on that is Settings > Data & storage. 1.5.0 has no backup, so quit Limusic (from its tray
+icon too) and copy the folder:
+
+```
+Copy-Item -Recurse "$env:APPDATA\com.limusic.desktop" "$HOME\Documents\limusic-backup"
+```
+
+To go back, uninstall without ticking the box that deletes the app's data, then install the official
+version from <https://github.com/SimoHypers/limusic/releases>. If it is older and does not start well on
+the profile, put the backup back.
