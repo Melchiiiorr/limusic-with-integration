@@ -23,6 +23,7 @@
 		Alert02Icon,
 		LinkSquare02Icon,
 		ComputerPhoneSyncIcon,
+		PlugSocketIcon,
 		Search01Icon,
 		ArrowRight01Icon,
 		Download04Icon,
@@ -52,6 +53,7 @@
 	import { KARAOKE_TIERS, tierMB } from '$lib/karaoke-tiers';
 	import ScrobbleSettings from '$lib/components/ScrobbleSettings.svelte';
 	import DevicesSettings from '$lib/components/DevicesSettings.svelte';
+	import IntegrationsSettings from '$lib/components/IntegrationsSettings.svelte';
 	import {
 		updateState,
 		availableMessage,
@@ -89,6 +91,7 @@
 		{ id: 'discord', label: t('settings.tabs.discord'), hint: t('settings.tabs.discord_hint'), icon: DiscordIcon },
 		{ id: 'scrobbling', label: t('settings.tabs.scrobbling'), hint: t('settings.tabs.scrobbling_hint'), icon: LastFmIcon },
 		{ id: 'devices', label: t('settings.tabs.devices'), hint: t('settings.tabs.devices_hint'), icon: ComputerPhoneSyncIcon },
+		{ id: 'integrations', label: t('settings.tabs.integrations'), hint: t('settings.tabs.integrations_hint'), icon: PlugSocketIcon },
 		{ id: 'data', label: t('settings.tabs.data'), hint: t('settings.tabs.data_hint'), icon: Database02Icon },
 		{ id: 'about', label: t('settings.tabs.about'), hint: t('settings.tabs.about_hint'), icon: InformationCircleIcon }
 	]);
@@ -972,6 +975,8 @@
 					<ScrobbleSettings {settings} />
 				{:else if tab === 'devices'}
 					<DevicesSettings />
+				{:else if tab === 'integrations'}
+					<IntegrationsSettings />
 				{:else if tab === 'themes'}
 					<AppearanceSettings />
 				{:else}

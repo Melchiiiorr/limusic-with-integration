@@ -324,7 +324,25 @@
 	},
 	"settings": {
 		"title": "Paramètres",
+		"integrations": {
+			"server": "Laisser d'autres programmes contrôler Limusic",
+			"server_hint": "Pour Macro Deck et les autres programmes compatibles avec YouTube Music Desktop App. Seul cet ordinateur peut se connecter, et chaque programme a besoin de votre accord.",
+			"allow_new": "Autoriser de nouvelles applis",
+			"allow_new_hint": "Activez cette option, puis connectez-vous depuis le programme. Elle se désactive seule après 5 minutes, ou dès qu'une appli est autorisée.",
+			"port_in_use": "Le port {port} est déjà utilisé, sans doute par YouTube Music Desktop App. Fermez-le, puis réessayez.",
+			"start_failed": "Démarrage impossible : {error}",
+			"apps": "Applis autorisées",
+			"no_apps": "Aucune appli pour l'instant.",
+			"revoke": "Révoquer",
+			"request_title": "Autoriser {name} à contrôler Limusic ?",
+			"request_message": "Cette appli verra ce que vous écoutez, contrôlera la lecture et notera les titres avec votre compte. Acceptez seulement si elle affiche ce code :",
+			"request_expired": "L'appli n'attend plus. Reconnectez-vous depuis celle-ci.",
+			"allow": "Autoriser",
+			"deny": "Refuser"
+		},
 		"tabs": {
+			"integrations": "Intégrations",
+			"integrations_hint": "Contrôlez Limusic depuis Macro Deck et d'autres programmes.",
 			"general": "Général",
 			"general_hint": "Historique, intégrations et comportement au démarrage.",
 			"themes": "Apparence",
