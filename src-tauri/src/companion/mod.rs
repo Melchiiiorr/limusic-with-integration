@@ -42,6 +42,12 @@ use server::{Server, StartError};
 const PORT: u16 = 9863;
 const ENABLED_KEY: &str = "companion_enabled";
 
+/// [`PORT`], or in a debug build `LIMUSIC_COMPANION_PORT`: to try the app while YTMDesktop runs.
+fn port() -> u16 {
+    let other = cfg!(debug_assertions).then(|| std::env::var("LIMUSIC_COMPANION_PORT").ok());
+    other.flatten().and_then(|p| p.parse().ok()).unwrap_or(PORT)
+}
+
 /// The windows' events after which the state may read differently.
 const EVENTS: [&str; 8] = [
     "now-playing",
@@ -148,7 +154,7 @@ impl Companion {
         Status {
             enabled: self.enabled(),
             running,
-            port: PORT,
+            port: port(),
             error: self.error.lock().unwrap_or_else(|e| e.into_inner()).clone(),
             allow_new_secs: self.auth.open_for(Instant::now()).map(|d| d.as_secs().max(1)),
             apps: self.auth.apps(),
@@ -163,7 +169,7 @@ impl Companion {
             return;
         }
         let host = Arc::new(player::Limusic(self.app.clone()));
-        let error = match server::start(PORT, self.auth.clone(), host).await {
+        let error = match server::start(port(), self.auth.clone(), host).await {
             Ok(started) => {
                 tracing::info!(addr = %started.addr, "companion server listening");
                 *self.feed.lock().unwrap_or_else(|e| e.into_inner()) = Some(started.feed.clone());
@@ -174,7 +180,7 @@ impl Companion {
             Err(StartError::Io(e)) => Some(e.to_string()),
         };
         if let Some(error) = &error {
-            tracing::warn!(error, port = PORT, "companion server did not start");
+            tracing::warn!(error, port = port(), "companion server did not start");
         }
         *self.error.lock().unwrap_or_else(|e| e.into_inner()) = error;
         emit_status(&self.app);
