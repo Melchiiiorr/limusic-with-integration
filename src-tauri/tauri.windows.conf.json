@@ -5,6 +5,11 @@
     "resources": {
       "libmpv-2.dll": "libmpv-2.dll",
       "vcruntime": "vcruntime"
+    },
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico"
+      }
     }
   }
 }

@@ -17,6 +17,8 @@ They cannot conflict.
 | --- | --- |
 | `src-tauri/src/companion/` | The server. Its `mod.rs` says what each file does. |
 | `src-tauri/src/fork.rs` | Tests: no official update address, issue address or signing key is left. |
+| `ui/src/lib/assets/favicon-dark.svg` | The icon on a dark theme. |
+| `src-tauri/icons/icon.svg`, `small.png` | The icon's original, and its version for the tray. |
 | `ui/src/lib/companion.svelte.ts` | The server's state, for the page. |
 | `ui/src/lib/components/IntegrationsSettings.svelte`, `CompanionPrompt.svelte` | The settings tab and the approval prompt. |
 | `scripts/companion-e2e/` | The official Socket.IO client against our server. |
@@ -42,7 +44,32 @@ If one conflicts, take upstream's version and redo the change in the last column
 | `ui/src/lib/settings-search.ts` | The tab is searchable | `'integrations'` in `SettingsTab`, and its two entries in `TABLE`. |
 | `ui/src/routes/+layout.svelte` | The approval prompt | The import and `<CompanionPrompt />`, beside `<LinkSharePrompt />`. |
 | `ui/src/lib/locales/en.json`, `fr.json` | Texts | `settings.integrations`, `settings.tabs.integrations` and `_hint`, `settings.about.fork_notice`. |
+| `src-tauri/icons/*` | The fork's icon | Keep ours, never merge these. See "Icons". |
+| `src-tauri/tauri.windows.conf.json` | The installer's icon | `bundle.windows.nsis.installerIcon`. |
+| `src-tauri/src/appicon.rs` | The tray icon | `bundled` reads `icons/small.png`. |
+| `src-tauri/src/discord.rs` | The badge on the Discord card | `BADGE_URL` points here. |
+| `ui/src/lib/assets/favicon.svg` | The fork's icon | Keep ours. |
+| `ui/src/lib/appicon.svelte.ts` | Black icon on a light theme, white on a dark one | `picked`, and `appIcon` as a getter over `mode.current`. |
+| `ui/src/lib/components/LogoMark.svelte`, `LimusicLoader.svelte`, `ui/src/lib/recapcard.ts` | The one-colour logo | `BARS` in place of `RIND` and `NOTE`. |
+| `crates/player/src/lib.rs` | A second skip as a fade starts cut instead of fading, and failed upstream's own test on GitHub | The `pending` lock at the top of `wants_manual_fade`. Drop it if upstream fixes it. |
 | `README.md` | Says it is a fork | The notice at the top. |
+
+### Icons
+
+Five bars in `src-tauri/icons/icon.svg`, for large sizes. Three wider bars under 48 px, where five blur:
+`ui/src/lib/assets/favicon.svg` (black) and `favicon-dark.svg` (white, on a dark theme). Windows, the
+installer and the tray are always black.
+
+After changing `icon.svg`, copy over `src-tauri/icons/` the files that exist there, not the Android and
+iOS ones, from:
+
+```
+npx --yes @tauri-apps/cli@2.11.5 icon src-tauri/icons/icon.svg -o <a temporary folder>
+```
+
+`small.png` is the `128x128@2x.png` the same command makes from `favicon.svg`. `icon.ico` and the PNGs
+from 32 to 256 px are the owner's own drawing: the 16, 24 and 32 px ones have three bars. In `icon.ico`
+the 32 px image must come first: Tauri makes the window's icon from the first one.
 
 Left as they are, on purpose: links to upstream in the credits, Discord and Ko-fi buttons, the address
 of the repository in the User-Agent sent to lyrics services and ListenBrainz (the version in it ends in

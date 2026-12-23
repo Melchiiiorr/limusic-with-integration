@@ -43,11 +43,12 @@ pub fn current(app: &AppHandle) -> Option<Image<'static>> {
 /// `default_window_icon` is fine everywhere but Windows, where tauri's codegen builds it from the
 /// *first* entry of `icons/icon.ico` rather than the biggest, and that entry is 32x32. Every
 /// Windows install was therefore feeding a 32px source to a notification area that draws at 16 to
-/// 32px depending on DPI, which is the ragged tray icon in #225. The 256px PNG is the same artwork.
+/// 32px depending on DPI, which is the ragged tray icon in #225. `small.png` is this fork's icon as
+/// drawn for those sizes, with fewer and wider bars, at 256px.
 fn bundled(app: &AppHandle) -> Option<Image<'static>> {
     #[cfg(target_os = "windows")]
     {
-        match Image::from_bytes(include_bytes!("../icons/128x128@2x.png")) {
+        match Image::from_bytes(include_bytes!("../icons/small.png")) {
             Ok(img) => return Some(img),
             Err(e) => tracing::warn!(error = %e, "bundled 256px icon unreadable"),
         }
