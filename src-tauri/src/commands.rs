@@ -1925,6 +1925,7 @@ pub(crate) async fn write_rating(
         state.db.remove_playlist_track(LIKED_MUSIC_ID, video_id);
     }
     state.set_queue_rating(video_id, rating).await;
+    crate::companion::notify(&state.app, crate::companion::Change::State);
     Ok(())
 }
 
@@ -2215,7 +2216,9 @@ pub async fn create_playlist(
         return Ok(format!("{LOCAL_PLAYLIST_PREFIX}{id}"));
     }
     let client = require_login(&state)?;
-    state.it.create_playlist(client, &title).await.map_err(|e| e.to_string())
+    let id = state.it.create_playlist(client, &title).await.map_err(|e| e.to_string())?;
+    crate::companion::playlist_created(&state.app, &id, &title);
+    Ok(id)
 }
 
 /// Open a playlist you own to collaborators, or close it again. Opening answers a fresh invite
@@ -2571,6 +2574,7 @@ pub async fn delete_playlist(state: St<'_>, playlist_id: String) -> Result<(), S
     }
     let client = editable_playlist(&state, &playlist_id)?;
     state.it.delete_playlist(client, &playlist_id).await.map_err(|e| e.to_string())?;
+    crate::companion::playlist_deleted(&state.app, &playlist_id);
     state.db.forget_playlist(&playlist_id);
     state.db.delete_setting(&collab_key(&playlist_id));
     crate::import::forget_source(&state, &playlist_id);
@@ -3640,7 +3644,7 @@ pub async fn release_notes() -> Result<Vec<ReleaseNote>, String> {
         prerelease: bool,
     }
     let releases: Vec<GhRelease> = crate::http::client()
-        .get("https://api.github.com/repos/SimoHypers/limusic/releases?per_page=20")
+        .get("https://api.github.com/repos/Melchiiiorr/limusic-with-integration/releases?per_page=20")
         .header("User-Agent", concat!("Limusic/", env!("CARGO_PKG_VERSION")))
         .header("Accept", "application/vnd.github+json")
         .timeout(std::time::Duration::from_secs(15))
@@ -3696,8 +3700,10 @@ pub fn can_self_update(app: tauri::AppHandle) -> bool {
 /// The beta channel's manifest. `beta` is a permanent prerelease holding nothing but this file, and
 /// the release workflows move it to the newest release candidate, or to the newest release once that
 /// is ahead, so the URL never changes.
+///
+/// This fork has one channel (FORK.md): beta reads what stable reads.
 const BETA_MANIFEST: &str =
-    "https://github.com/SimoHypers/limusic/releases/download/beta/latest.json";
+    "https://github.com/Melchiiiorr/limusic-with-integration/releases/latest/download/latest.json";
 
 /// What the updater plugin's own `check` command returns, so the UI can wrap it in the plugin's
 /// `Update` class and install it the usual way.

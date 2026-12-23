@@ -18,6 +18,7 @@ export type SettingsTab =
 	| 'discord'
 	| 'scrobbling'
 	| 'devices'
+	| 'integrations'
 	| 'data'
 	| 'about';
 
@@ -44,6 +45,15 @@ const TABLE: [SettingsTab, K | null, Row[]][] = [
 	['discord', null, [['settings.tabs.discord', 'settings.tabs.discord_hint']]],
 	['scrobbling', null, [['settings.tabs.scrobbling', 'settings.tabs.scrobbling_hint']]],
 	['devices', null, [['settings.tabs.devices', 'settings.tabs.devices_hint']]],
+	['integrations', null, [['settings.tabs.integrations', 'settings.tabs.integrations_hint']]],
+	[
+		'integrations',
+		null,
+		[
+			['settings.integrations.server', 'settings.integrations.server_hint'],
+			['settings.integrations.allow_new', 'settings.integrations.allow_new_hint']
+		]
+	],
 	['data', null, [['settings.tabs.data', 'settings.tabs.data_hint']]],
 	['about', null, [['settings.tabs.about', 'settings.tabs.about_hint']]],
 

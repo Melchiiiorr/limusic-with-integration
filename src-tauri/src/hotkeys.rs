@@ -389,7 +389,7 @@ fn toggle_local_playlist(
     }
 }
 
-async fn toggle_liked_music(
+pub(crate) async fn toggle_liked_music(
     app: &AppHandle,
     state: &Arc<AppState>,
     song: &SongItem,

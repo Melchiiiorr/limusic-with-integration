@@ -1,0 +1,9 @@
+{
+  "name": "limusic-companion-e2e",
+  "private": true,
+  "type": "module",
+  "description": "The companion server against the official Socket.IO client. Run by the official_client test.",
+  "dependencies": {
+    "socket.io-client": "4.8.3"
+  }
+}

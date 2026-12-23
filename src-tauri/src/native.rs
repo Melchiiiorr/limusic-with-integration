@@ -24,13 +24,19 @@ pub const FRONT_KEY: &str = "native_front";
 pub const EXE_KEY: &str = "native_exe";
 const SWITCH: &str = "LIMUSIC_SWITCH";
 /// The native app's update channel: a prerelease holding nothing but this file.
-const MANIFEST: &str = "https://github.com/SimoHypers/limusic/releases/download/native/latest.json";
+const MANIFEST: &str =
+    "https://github.com/Melchiiiorr/limusic-with-integration/releases/download/native/latest.json";
+/// This fork neither offers the official native app nor hands its launches to it (FORK.md).
+const HANDOFF: bool = false;
 
 /// Why a launch was not handed over, for the log once it exists (`hand_over` runs before it).
 pub static NOT_HANDED: OnceLock<String> = OnceLock::new();
 
 /// This system's installer in the native channel, which carries no other key.
 fn key() -> Option<&'static str> {
+    if !HANDOFF {
+        return None;
+    }
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("linux", "x86_64") => Some("linux-x86_64-appimage"),
         ("windows", "x86_64") => Some("windows-x86_64-nsis"),
@@ -357,7 +363,7 @@ fn start_switched(target: &Path) -> std::io::Result<()> {
 /// error that quick (a missing library, a broken install) and this app starts as usual.
 pub fn hand_over() {
     // A dev or debug build never hands over: it is the app being worked on.
-    if cfg!(debug_assertions) {
+    if cfg!(debug_assertions) || !HANDOFF {
         return;
     }
     let Some((front, exe)) = rows() else { return };

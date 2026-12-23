@@ -8,10 +8,13 @@ mod backup;
 mod blocked;
 mod cipher;
 mod commands;
+mod companion;
 mod db;
 mod devicelink;
 mod diagnostics;
 mod discord;
+#[cfg(test)]
+mod fork;
 mod hotkeys;
 mod http;
 mod import;
@@ -1396,6 +1399,8 @@ pub fn run() {
                 tracing::warn!(errors = ?reg_res.errors, "some global hotkeys could not be registered on startup");
             }
 
+            companion::init(&handle);
+
             // Karaoke model manager
             let karaoke_model_mgr = Arc::new(karaoke_model::ModelManager::new(&data_dir));
             app.manage(karaoke_model_mgr.clone());
@@ -1856,6 +1861,11 @@ pub fn run() {
             commands::diagnostics_summary,
             commands::save_diagnostics,
             commands::log_ui,
+            companion::companion_status,
+            companion::companion_set_enabled,
+            companion::companion_allow_new,
+            companion::companion_answer,
+            companion::companion_revoke,
         ]))
         .on_window_event(|window, event| {
             // Windows/Linux do not tell the page about minimize/restore.

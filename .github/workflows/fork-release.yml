@@ -1,0 +1,219 @@
+name: Fork release (Windows)
+
+# This fork's only release workflow: tests, a signed NSIS installer and its latest.json, left on a
+# DRAFT release. Nothing reaches an installed copy until someone publishes that draft by hand.
+# Built from windows-release.yml, which stays as upstream has it (FORK.md says how to follow it).
+#
+# Requires repo secrets (Settings > Secrets and variables > Actions):
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD   this fork's own pair (FORK.md)
+#   LASTFM_API_KEY, LASTFM_API_SECRET                               optional, for Last.fm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      STATIC_VCRUNTIME: "true"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/fork-windows-setup
+      - name: Interface checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types scripts/fork/version.check.mjs
+          cd ui && pnpm check && pnpm test && pnpm build
+      - name: cargo fmt --all --check
+        run: cargo fmt --all --check
+      - name: cargo test --all
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:MPV_DIR;$env:PATH"
+          cargo test --all --locked
+      - name: Companion server against the official Socket.IO client
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm ci --prefix scripts/companion-e2e
+          $env:PATH = "$env:MPV_DIR;$env:PATH"
+          cargo test -p limusic-app --lib --locked official_client -- --ignored
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: The public key is in place
+        shell: bash
+        run: node scripts/fork/verify-update.mjs --key-only
+
+      - uses: ./.github/actions/fork-windows-setup
+
+      # The run number only ever goes up, which is all the updater asks of it.
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node scripts/fork/set-version.mjs "${{ github.run_number }}")"
+          cargo update --workspace
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Bake in the player-cipher registry
+        shell: bash
+        run: |
+          FARADAY=https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json
+          ZEMER=https://raw.githubusercontent.com/ZemerTeam/zemer-cipher/master/library/src/main/assets/player_configs.json
+          tmp="$(mktemp)"
+          for url in "$FARADAY" "$ZEMER"; do
+            if curl -fsSL --max-time 30 "$url" -o "$tmp" \
+               && jq -e '(.players | objects | length) > 0' "$tmp" >/dev/null 2>&1; then
+              cp "$tmp" src-tauri/cipher_configs.json
+              echo "bundled $(jq '.players | length' "$tmp") player configs from $url"
+              exit 0
+            fi
+            echo "::warning::player-cipher registry unusable: $url"
+          done
+          echo "::warning::no player-cipher registry reachable — shipping the empty table; clients will fetch it at runtime"
+
+      - name: Tauri CLI
+        shell: bash
+        run: npm install -g "@tauri-apps/cli@2.11.5"
+
+      - name: VC++ runtime (bundled)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -property installationPath
+          if (-not $vs) { throw "Visual Studio not found" }
+          $msvc = Join-Path $vs "VC\Redist\MSVC"
+          $defaultTxt = Join-Path $vs "VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt"
+          if (Test-Path $defaultTxt) {
+              $redistVersion = (Get-Content -Raw $defaultTxt).Trim()
+          } else {
+              $redistVersion = (Get-ChildItem -Path $msvc -Directory | Where-Object { $_.Name -match '^\d+\.\d+\.\d+' } | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1).Name
+              if (-not $redistVersion) { throw "no MSVC redist version found in $msvc" }
+          }
+          $x64Folder = Join-Path $msvc "$redistVersion\x64"
+          $crt = Get-ChildItem -Directory -Path $x64Folder -Filter 'Microsoft.VC*.CRT' | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $crt) {
+              $found = (Get-ChildItem -Directory -Path $x64Folder -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ', '
+              throw "no CRT folder matching Microsoft.VC*.CRT found in $x64Folder (folders found: $found)"
+          }
+          $crtDir = $crt.FullName
+
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\src-tauri\vcruntime" | Out-Null
+          foreach ($dll in @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll')) {
+              $src = Join-Path $crtDir $dll
+              if (-not (Test-Path $src)) { throw "missing $dll in $crtDir" }
+              Copy-Item $src -Destination "$env:GITHUB_WORKSPACE\src-tauri\vcruntime\$dll" -Force
+          }
+          foreach ($dll in @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll')) {
+              $dest = Join-Path "$env:GITHUB_WORKSPACE\src-tauri\vcruntime" $dll
+              if (-not (Test-Path $dest)) { throw "missing $dll in destination" }
+              $item = Get-Item $dest
+              $vi = $item.VersionInfo
+              $major = $vi.FileMajorPart
+              $minor = $vi.FileMinorPart
+              if (-not ($major -gt 14 -or ($major -eq 14 -and $minor -ge 44))) {
+                  throw "$dll version $major.$minor is older than 14.44"
+              }
+              Write-Host "$dll version $major.$minor size $($item.Length)"
+          }
+
+      - name: Last.fm API keys
+        shell: bash
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
+        run: |
+          if [ -n "$LASTFM_API_KEY" ] && [ -n "$LASTFM_API_SECRET" ]; then
+            printf 'LIMUSIC_LASTFM_API_KEY=%s\nLIMUSIC_LASTFM_API_SECRET=%s\n' \
+              "$LASTFM_API_KEY" "$LASTFM_API_SECRET" > src-tauri/lastfm.keys
+            echo "lastfm.keys written"
+          else
+            echo "::warning::LASTFM_API_KEY / LASTFM_API_SECRET secrets not set — this Windows build ships without Last.fm scrobbling"
+          fi
+
+      - name: Build + sign the installer
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY secret is not set (FORK.md, Signing key)"
+            exit 1
+          fi
+          (cd ui && pnpm build)
+          tauri build --bundles nsis --config '{"build":{"beforeBuildCommand":""}}'
+
+      - name: Import table check
+        shell: pwsh
+        run: ./scripts/check-windows-imports.ps1 -Exe target/release/limusic-app.exe
+
+      - name: Signature check + latest.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="limusic_${VERSION}_x64-setup.exe"
+          mkdir out
+          cp "target/release/bundle/nsis/$EXE" "target/release/bundle/nsis/$EXE.sig" out/
+          node scripts/fork/verify-update.mjs "out/$EXE"
+          jq -n --arg version "$VERSION" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg sig "$(cat "out/$EXE.sig")" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$EXE" \
+            '{version: $version, pub_date: $date, platforms: {"windows-x86_64": {signature: $sig, url: $url}}}' \
+            > out/latest.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: installer
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+  draft:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - name: Draft release
+        run: |
+          set -euo pipefail
+          gh run download "${{ github.run_id }}" --name installer --dir out
+          # A re-run of the same number replaces its own draft, never something published.
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo none)" = false ]; then
+            echo "::error::$TAG is already published"; exit 1
+          fi
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" --title "$TAG" \
+            --notes "Unofficial fork of Limusic, built from $GITHUB_SHA. Write what changed here: the app shows it under Settings > About."
+          echo "Draft ready: publish it by hand to send it to installed copies." >> "$GITHUB_STEP_SUMMARY"

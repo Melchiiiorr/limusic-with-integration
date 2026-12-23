@@ -46,6 +46,7 @@
 	import ListenTogether from '$lib/components/ListenTogether.svelte';
 	import LinkDialog from '$lib/components/LinkDialog.svelte';
 	import LinkSharePrompt from '$lib/components/LinkSharePrompt.svelte';
+	import CompanionPrompt from '$lib/components/CompanionPrompt.svelte';
 	import ImportDialog from '$lib/components/ImportDialog.svelte';
 	import BackupDialog from '$lib/components/BackupDialog.svelte';
 	import KaraokeSetupDialog from '$lib/components/KaraokeSetupDialog.svelte';
@@ -423,6 +424,7 @@
 	<ListenTogether />
 	<LinkDialog />
 	<LinkSharePrompt />
+	<CompanionPrompt />
 	<ImportDialog />
 	<BackupDialog />
 	<KaraokeSetupDialog />
