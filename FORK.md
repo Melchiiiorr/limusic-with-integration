@@ -51,6 +51,7 @@ If one conflicts, take upstream's version and redo the change in the last column
 | `ui/src/lib/assets/favicon.svg` | The fork's icon | Keep ours. |
 | `ui/src/lib/appicon.svelte.ts` | Black icon on a light theme, white on a dark one | `picked`, and `appIcon` as a getter over `mode.current`. |
 | `ui/src/lib/components/LogoMark.svelte`, `LimusicLoader.svelte`, `ui/src/lib/recapcard.ts` | The one-colour logo | `BARS` in place of `RIND` and `NOTE`. |
+| `crates/player/src/lib.rs` | A second skip as a fade starts cut instead of fading, and failed upstream's own test on GitHub | The `pending` lock at the top of `wants_manual_fade`. Drop it if upstream fixes it. |
 | `README.md` | Says it is a fork | The notice at the top. |
 
 ### Icons

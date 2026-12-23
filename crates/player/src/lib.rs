@@ -656,6 +656,9 @@ impl Player {
     /// Whether this change should overlap at all: crossfade is on, and there is a track playing
     /// to fade out of.
     fn wants_manual_fade(&self) -> bool {
+        // Under the lock a deck swap holds from raising `fading` until it unpauses the incoming deck:
+        // read in between, that deck still says it is paused, and a skip landing there cut.
+        let _swap = self.decks.pending.lock().unwrap();
         self.decks.crossfade_ms.load(Ordering::Relaxed) > 0
             && !self.is_idle()
             && !self.mpv().get_property::<bool>("pause").unwrap_or(true)
