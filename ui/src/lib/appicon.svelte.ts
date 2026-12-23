@@ -3,9 +3,18 @@
 
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { appIconPath, setAppIcon } from './api';
-import fallback from '$lib/assets/favicon.svg';
+import { mode } from 'mode-watcher';
+import onLight from '$lib/assets/favicon.svg';
+import onDark from '$lib/assets/favicon-dark.svg';
 
-export const appIcon = $state({ src: fallback });
+let picked = $state<string | null>(null);
+
+/** The picked icon, or this fork's own: the black one on a light theme, the white one on a dark. */
+export const appIcon = {
+	get src(): string {
+		return picked ?? (mode.current === 'dark' ? onDark : onLight);
+	}
+};
 
 /**
  * Re-read the icon from Rust. The cache-buster matters: replacing the icon keeps the same path,
@@ -13,7 +22,7 @@ export const appIcon = $state({ src: fallback });
  */
 export async function loadAppIcon(): Promise<void> {
 	const path = await appIconPath();
-	appIcon.src = path ? `${convertFileSrc(path)}?v=${Date.now()}` : fallback;
+	picked = path ? `${convertFileSrc(path)}?v=${Date.now()}` : null;
 }
 
 export async function chooseAppIcon(path: string | null): Promise<void> {
