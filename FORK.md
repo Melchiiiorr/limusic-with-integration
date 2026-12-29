@@ -17,6 +17,8 @@ They cannot conflict.
 | --- | --- |
 | `src-tauri/src/companion/` | The server. Its `mod.rs` says what each file does. |
 | `src-tauri/src/fork.rs` | Tests: no official update address, issue address or signing key is left. |
+| `src-tauri/src/shell_identity.rs` | One app id, icon and set of shortcuts on Windows, however the app was started. |
+| `src-tauri/fork-hooks.nsh` | The installer has Windows read the icon again. |
 | `ui/src/lib/assets/favicon-dark.svg` | The icon on a dark theme. |
 | `src-tauri/icons/icon.svg`, `small.png` | The icon's original, and its version for the tray. |
 | `ui/src/lib/companion.svelte.ts` | The server's state, for the page. |
@@ -32,8 +34,10 @@ If one conflicts, take upstream's version and redo the change in the last column
 | File | Why | To redo |
 | --- | --- | --- |
 | `src-tauri/Cargo.toml` | Socket.IO server | The `socketioxide` line and its comment, under `[dependencies]`. |
-| `Cargo.lock` | Follows it | Take upstream's, then `cargo check -p limusic-app`. |
+| `src-tauri/Cargo.toml` | Shortcuts (`shell_identity.rs`) | In the `windows` features: `Win32_Storage_EnhancedStorage`, `Win32_Storage_FileSystem`, `Win32_System_Com_StructuredStorage`, `Win32_System_Variant`, `Win32_UI_Shell_PropertiesSystem`. |
+| `Cargo.lock` | Follows the server | Take upstream's, then `cargo check -p limusic-app`. |
 | `src-tauri/src/lib.rs` | Plugs the server in | `mod companion;`, `#[cfg(test)] mod fork;`, `companion::init(&handle);` in `setup` once `AppState` is managed, and the five `companion::companion_*` commands in `generate_handler!`. |
+| `src-tauri/src/lib.rs` | One identity on Windows | `mod shell_identity;`, `shell_identity::init();` at the top of `run`, `shell_identity::log();` after `init_logging`. All three for Windows only. |
 | `src-tauri/src/commands.rs` | Changes no event announces | `companion::notify(&state.app, Change::State)` at the end of `write_rating`, `playlist_created` in `create_playlist`, `playlist_deleted` in `delete_playlist`. |
 | `src-tauri/src/commands.rs` | Updates | `release_notes` and `BETA_MANIFEST` point here, at `releases/latest`. |
 | `src-tauri/src/hotkeys.rs` | The server likes like the hotkey does | `toggle_liked_music` is `pub(crate)`. |
@@ -45,7 +49,7 @@ If one conflicts, take upstream's version and redo the change in the last column
 | `ui/src/routes/+layout.svelte` | The approval prompt | The import and `<CompanionPrompt />`, beside `<LinkSharePrompt />`. |
 | `ui/src/lib/locales/en.json`, `fr.json` | Texts | `settings.integrations`, `settings.tabs.integrations` and `_hint`, `settings.about.fork_notice`. |
 | `src-tauri/icons/*` | The fork's icon | Keep ours, never merge these. See "Icons". |
-| `src-tauri/tauri.windows.conf.json` | The installer's icon | `bundle.windows.nsis.installerIcon`. |
+| `src-tauri/tauri.windows.conf.json` | The installer's icon and hook | `bundle.windows.nsis.installerIcon` and `installerHooks`. |
 | `src-tauri/src/appicon.rs` | The tray icon | `bundled` reads `icons/small.png`. |
 | `src-tauri/src/discord.rs` | The badge on the Discord card | `BADGE_URL` points here. |
 | `ui/src/lib/assets/favicon.svg` | The fork's icon | Keep ours. |
