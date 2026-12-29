@@ -144,6 +144,8 @@
 	let queueOpen = $state(false);
 	let lyricsOpen = $state(false);
 	let commentsOpen = $state(false);
+	/** The player bar under the titlebar instead of along the bottom (LayoutSettings.svelte). */
+	const playerTop = $derived(appearance.layoutPlayer === 'top');
 	// Two ways the now-playing view and these panels can divide the same two buttons, picked in
 	// settings (#62). Tabbed (the default): the view carries queue and lyrics itself, so the panels
 	// step aside for it and the bar's buttons switch its tabs. Off: these are the only owner, the
@@ -343,8 +345,13 @@
 		<ResizeBorders />
 		<Titlebar />
 		<!-- relative: the queue and lyrics panels are absolute overlays inside it (see QueuePanel). -->
-		<div class="relative flex min-h-0 flex-1">
+		<div class="flex min-h-0 flex-1 {appearance.layoutSidebar === 'right'
+				? 'flex-row-reverse'
+				: ''} {playerTop ? 'order-1' : ''}">
 			<Sidebar />
+			<!-- Beside the sidebar, whichever side it is on, so nothing in here has to know. Its lines
+			     are not indented for it: they are upstream's, and merge as they are. -->
+			<div class="relative flex min-w-0 flex-1">
 			<!-- dragScroll: dragging a card up to home's Shortcuts grid has to be possible from anywhere in
 			     the feed, so aiming at the top edge scrolls this container while the drag is in flight. -->
 			<main
@@ -376,13 +383,17 @@
 					queueOpen={showQueue}
 				/>{/if}
 			{#if showQueue}<QueuePanel onClose={() => (queueOpen = false)} />{/if}
+			</div>
 		</div>
 		{#if playback.now}
 			<!-- Slides up from its own height on first play; leaves instantly (bar removal is rare).
 			     z-20 on the wrapper, not the bar: the intro's transform makes this a stacking context,
 			     so a z on the footer inside would be trapped under it. The now-playing view is z-20 and
 			     earlier in the DOM, which is what puts it behind the bar as it slides in and out. -->
-			<div class="relative z-20" in:fly={{ y: 64, duration: 250, easing: cubicOut }}>
+			<div
+				class="relative z-20 {playerTop ? '[&>footer]:border-t-0 [&>footer]:border-b' : ''}"
+				in:fly={{ y: playerTop ? -64 : 64, duration: 250, easing: cubicOut }}
+			>
 				<PlayerBar
 					onToggleQueue={() => (tabbed ? (np.tab = 'queue') : (queueOpen = !queueOpen))}
 					queueOpen={tabbed ? np.tab === 'queue' : queueOpen}

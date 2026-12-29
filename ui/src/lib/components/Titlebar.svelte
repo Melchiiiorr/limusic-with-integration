@@ -30,6 +30,8 @@
 	import LastFmIcon from './LastFmIcon.svelte';
 	import DiscordIcon from './DiscordIcon.svelte';
 	import AccountMenu from './AccountMenu.svelte';
+	import TitlebarSearch from './TitlebarSearch.svelte';
+	import { appearance } from '$lib/theme.svelte';
 	import { appIcon } from '$lib/appicon.svelte';
 	import * as api from '$lib/api';
 	import { openMiniPlayer, playback, prefs, refreshView, toast, ui } from '$lib/player.svelte';
@@ -142,11 +144,13 @@
 	class="pointer-events-auto relative {ui.theaterOpen ? 'z-0' : 'z-50'} flex h-9 shrink-0 select-none items-center justify-between border-b border-border/60 bg-background"
 >
 	<!-- Centred on the window, so below about 800px the icons on the right run into it (#688). -->
+	{#if appearance.layoutSearch === 'home'}
 	<span
 		class="pointer-events-none absolute inset-x-0 hidden text-center text-xs font-medium tracking-wide text-muted-foreground min-[50rem]:block"
 	>
 		Limusic
 	</span>
+	{/if}
 
 	<!-- macOS overlay style floats the traffic lights over the top-left of the webview, so the row
 	     starts clear of them. `trafficLightPosition` in tauri.macos.conf.json centres them in this
@@ -192,6 +196,8 @@
 			<HugeiconsIcon icon={Refresh03Icon} strokeWidth={2.5} class="h-4 w-4" />
 		</button>
 	</div>
+
+	{#if appearance.layoutSearch === 'titlebar'}<TitlebarSearch />{/if}
 
 	<div class="flex h-full items-center">
 		<!-- Account first, then the integrations, then the window controls. The drag region lives on

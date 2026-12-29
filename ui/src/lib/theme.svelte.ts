@@ -172,6 +172,10 @@ export const appearance = $state({
 	theaterClock: false,
 	theaterClockSide: 'right' as 'left' | 'right',
 	theaterClockFormat: 'auto' as 'auto' | '12' | '24',
+	/** Where the window's pieces sit (LayoutSettings.svelte). */
+	layoutSearch: 'home' as 'home' | 'titlebar',
+	layoutSidebar: 'left' as 'left' | 'right',
+	layoutPlayer: 'bottom' as 'bottom' | 'top',
 	enhancedLyrics: false,
 	...LYRICS_DEFAULTS,
 	/** Lyrics highlight the whole line as it is sung instead of sweeping word by word. For anyone
@@ -680,6 +684,9 @@ export function initTheme(): void {
 			appearance.theaterClockSide = saved.theaterClockSide;
 		if (['auto', '12', '24'].includes(saved?.theaterClockFormat))
 			appearance.theaterClockFormat = saved.theaterClockFormat;
+		if (saved?.layoutSearch === 'titlebar') appearance.layoutSearch = 'titlebar';
+		if (saved?.layoutSidebar === 'right') appearance.layoutSidebar = 'right';
+		if (saved?.layoutPlayer === 'top') appearance.layoutPlayer = 'top';
 		if (LYRICS_ANIMS.includes(saved?.lyricsAnim)) appearance.lyricsAnim = saved.lyricsAnim;
 		if (LYRICS_STYLES.includes(saved?.lyricsStyle)) appearance.lyricsStyle = saved.lyricsStyle;
 		if (typeof saved?.lyricsAnimStrength === 'number') {

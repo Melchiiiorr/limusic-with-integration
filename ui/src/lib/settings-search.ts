@@ -108,6 +108,15 @@ const TABLE: [SettingsTab, K | null, Row[]][] = [
 	],
 	[
 		'themes',
+		'settings.sections.layout',
+		[
+			['settings.layout.search', 'settings.layout.hint'],
+			['settings.layout.sidebar'],
+			['settings.layout.player']
+		]
+	],
+	[
+		'themes',
 		'settings.sections.typography',
 		[
 			['settings.themes.interface_font_label', 'settings.themes.interface_font_short_hint'],

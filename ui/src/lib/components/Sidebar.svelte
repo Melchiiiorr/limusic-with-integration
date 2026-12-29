@@ -46,6 +46,7 @@
 	import { mergeSaved, orderLibrary } from '$lib/personal';
 	import { t } from '$lib/i18n.svelte';
 	import { imp } from '$lib/import.svelte';
+	import { appearance } from '$lib/theme.svelte';
 
 	const nav = $derived([
 		{ href: '/', label: t('nav.home'), icon: Home01Icon },
@@ -112,6 +113,7 @@
 	// style is an `lg:` class, so collapsing is just not emitting them. The flag lives in `ui`
 	// because the overlays that offset by the sidebar's width read it too.
 	const collapsed = $derived(ui.sidebarCollapsed);
+	const right = $derived(appearance.layoutSidebar === 'right');
 
 	// A Spotify import working in the background (#375): what it is doing, and how far along.
 	const importing = $derived.by(() => {
@@ -146,7 +148,7 @@
 
 <aside
 	data-nav-rail
-	class="flex h-full w-16 shrink-0 flex-col border-r bg-sidebar p-3 text-sidebar-foreground {wide(
+	class="flex h-full w-16 shrink-0 flex-col {right ? 'border-l' : 'border-r'} bg-sidebar p-3 text-sidebar-foreground {wide(
 		'lg:w-60'
 	)}"
 >
@@ -165,7 +167,7 @@
 				<HugeiconsIcon
 					icon={SquareArrowLeft01Icon}
 					altIcon={SquareArrowRight01Icon}
-					showAlt={collapsed}
+					showAlt={collapsed !== right}
 					strokeWidth={2}
 					class="h-4 w-4"
 				/>
@@ -219,7 +221,9 @@
 					<span
 						data-nav-indicator
 						transition:scale={{ duration: 200, start: 0.4 }}
-						class="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary"
+						class="absolute {right
+							? 'right-0 rounded-l-full'
+							: 'left-0 rounded-r-full'} top-1/2 h-5 w-1 -translate-y-1/2 bg-primary"
 					></span>
 				{/if}
 				<HugeiconsIcon

@@ -4,6 +4,7 @@
 	import { HistoryIcon, Search01Icon } from '@hugeicons/core-free-icons';
 	import SearchSuggest from '$lib/components/SearchSuggest.svelte';
 	import { auth, personal, playback } from '$lib/player.svelte';
+	import { appearance } from '$lib/theme.svelte';
 	import { thumb } from '$lib/thumb';
 	import { t, type TranslationKey } from '$lib/i18n.svelte';
 
@@ -111,6 +112,7 @@
 			>
 				<HugeiconsIcon icon={HistoryIcon} class="h-5 w-5" />
 			</button>
+			{#if appearance.layoutSearch === 'home'}
 			<form class="relative w-full max-w-xs" onsubmit={(e) => { e.preventDefault(); goSearch(); }}>
 				<HugeiconsIcon
 					icon={Search01Icon}
@@ -125,6 +127,7 @@
 					panelClass="right-0 w-[26rem]"
 				/>
 			</form>
+			{/if}
 		</div>
 	</div>
 </header>

@@ -22,6 +22,7 @@ They cannot conflict.
 | `ui/src/lib/assets/favicon-dark.svg` | The icon on a dark theme. |
 | `src-tauri/icons/icon.svg`, `small.png` | The icon's original, and its version for the tray. |
 | `ui/src/lib/components/PlaylistTags.svelte` | The playlists that hold the song playing, above its title. |
+| `ui/src/lib/components/LayoutSettings.svelte`, `TitlebarSearch.svelte` | Settings > Appearance > Layout, and the search field it can put on the titlebar. |
 | `ui/src/lib/companion.svelte.ts` | The server's state, for the page. |
 | `ui/src/lib/components/IntegrationsSettings.svelte`, `CompanionPrompt.svelte` | The settings tab and the approval prompt. |
 | `scripts/companion-e2e/` | The official Socket.IO client against our server. |
@@ -52,8 +53,11 @@ If one conflicts, take upstream's version and redo the change in the last column
 | `ui/src/lib/player.svelte.ts`, `api.ts` | Songs added from elsewhere are noticed | `refreshSavedIndex` in place of the plain `syncPlaylistIndex` call in `loadSavedIndex`, and its `crawl?.edits.push` in `noteSavedIn` and `noteUnsavedFrom`. |
 | `ui/src/lib/components/AddToPlaylist.svelte` | Says which playlists already have the song | `holds`, `first` and the sort, the line under the title, the two headings, the badge, Enter skipping those that have it. |
 | `ui/src/lib/components/PlayerBar.svelte`, `NowPlaying.svelte`, `TheaterMode.svelte` | Playlist tags | `<PlaylistTags>` above the title, and 2rem more under the picture in the last two (`under`, `titleRoom`). |
-| `ui/src/lib/theme.svelte.ts`, `settings-search.ts`, `ui/src/lib/components/AppearanceSettings.svelte` | Their setting | `playlistTags`, after `playerAlbum` everywhere. |
-| `ui/src/lib/locales/en.json`, `fr.json` | Texts | `add_playlist.others` and `in_none`, `settings.themes.playlist_tags` and `_hint`, `settings.integrations`, `settings.tabs.integrations` and `_hint`, `settings.about.fork_notice`. |
+| `ui/src/routes/+layout.svelte`, `ui/src/lib/components/NowPlaying.svelte`, `LyricsPanel.svelte` | Moving the sidebar and the player bar | The page and the views over it are in a box of their own beside the sidebar, so the last two start at `left-0` instead of the sidebar's width. `flex-row-reverse`, `playerTop`. |
+| `ui/src/lib/components/Sidebar.svelte`, `Titlebar.svelte`, `HomeHero.svelte` | The same, and the search field | `right` for the border, the collapse arrow and the active mark; `layoutSearch` around the name on the titlebar and around Home's field. |
+| `ui/src/lib/theme.svelte.ts`, `settings-search.ts`, `ui/src/lib/components/AppearanceSettings.svelte` | The layout setting | `layoutSearch`, `layoutSidebar`, `layoutPlayer`, their three checks in `initTheme`, the `layout` section, `<LayoutSettings />`. |
+| `ui/src/lib/theme.svelte.ts`, `settings-search.ts`, `ui/src/lib/components/AppearanceSettings.svelte` | The playlist tags' setting | `playlistTags`, after `playerAlbum` everywhere. |
+| `ui/src/lib/locales/en.json`, `fr.json` | Texts | `add_playlist.others` and `in_none`, `settings.themes.playlist_tags` and `_hint`, `settings.layout`, `settings.sections.layout`, `settings.integrations`, `settings.tabs.integrations` and `_hint`, `settings.about.fork_notice`. |
 | `src-tauri/icons/*` | The fork's icon | Keep ours, never merge these. See "Icons". |
 | `src-tauri/tauri.windows.conf.json` | The installer's icon and hook | `bundle.windows.nsis.installerIcon` and `installerHooks`. |
 | `src-tauri/src/appicon.rs` | The tray icon | `bundled` reads `icons/small.png`. |

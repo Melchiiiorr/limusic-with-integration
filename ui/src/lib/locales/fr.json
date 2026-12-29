@@ -364,7 +364,21 @@
 			"contributing": "Contribution",
 			"contributing_hint": "Votre compte Limusic Lyrics et comment ajouter des paroles."
 		},
+		"layout": {
+			"hint": "Cliquez sur un élément de la fenêtre pour le déplacer.",
+			"move": "Déplacer : {piece}",
+			"search": "Barre de recherche",
+			"sidebar": "Menu latéral",
+			"player": "Barre de lecture",
+			"on_home": "Accueil",
+			"titlebar": "Tout en haut",
+			"left": "À gauche",
+			"right": "À droite",
+			"bottom": "En bas",
+			"top": "En haut"
+		},
 		"sections": {
+			"layout": "Disposition",
 			"language": "Langue",
 			"activity": "Activité",
 			"system": "Système",

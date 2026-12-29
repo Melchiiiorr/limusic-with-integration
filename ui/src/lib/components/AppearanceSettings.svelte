@@ -31,6 +31,7 @@
 	import * as Popover from '$lib/components/ui/popover';
 	import ColorPicker from '$lib/components/ColorPicker.svelte';
 	import ThemeMock from '$lib/components/ThemeMock.svelte';
+	import LayoutSettings from '$lib/components/LayoutSettings.svelte';
 	import { LEVELS as ZOOM_LEVELS, setZoom, zoom } from '$lib/zoom.svelte';
 	import { playback, toast } from '$lib/player.svelte';
 	import { link } from '$lib/link.svelte';
@@ -420,6 +421,8 @@
 				})}
 			</div>
 		</section>
+
+		<LayoutSettings />
 
 		<section class={GROUP}>
 			<h3 class={LABEL}>{t('settings.sections.typography')}</h3>
