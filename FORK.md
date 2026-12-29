@@ -25,6 +25,7 @@ They cannot conflict.
 | `ui/src/lib/components/LayoutSettings.svelte`, `TitlebarSearch.svelte` | Settings > Appearance > Layout, and the search field it can put on the titlebar. |
 | `ui/src/lib/companion.svelte.ts` | The server's state, for the page. |
 | `ui/src/lib/components/IntegrationsSettings.svelte`, `CompanionPrompt.svelte` | The settings tab and the approval prompt. |
+| `.github/README.md`, `README.fr.md`, `assets/fork/` | The front page, in English and French, and its pictures. GitHub shows it before the root `README.md`, which stays upstream's. Keep both languages in step. |
 | `scripts/companion-e2e/` | The official Socket.IO client against our server. |
 | `scripts/fork/` | Version number and signature check for releases. |
 | `.github/workflows/fork-release.yml`, `.github/actions/fork-windows-setup/` | The release workflow. |
