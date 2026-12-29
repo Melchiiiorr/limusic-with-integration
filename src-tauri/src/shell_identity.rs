@@ -20,6 +20,7 @@ use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, CLSCTX_INPROC_SERVER,
     COINIT_APARTMENTTHREADED, STGM_READWRITE,
 };
+use windows::Win32::System::Variant::{VT_BSTR, VT_LPWSTR};
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::{
     IShellLinkW, SHChangeNotify, SetCurrentProcessExplicitAppUserModelID, ShellLink,
@@ -113,7 +114,7 @@ fn mend(file: &Path, exe: &Path) -> Result<bool> {
         let icon = text(&buf);
         let icon_is_right = !icon.is_empty() && (index == ICON || !is_exe(&icon));
         let store: IPropertyStore = link.cast()?;
-        let id = store.GetValue(&PKEY_AppUserModel_ID)?.to_string();
+        let id = id_text(&store.GetValue(&PKEY_AppUserModel_ID)?);
         if args.is_empty() && icon_is_right && id == APP_ID {
             return Ok(false);
         }
@@ -133,6 +134,22 @@ fn mend(file: &Path, exe: &Path) -> Result<bool> {
 /// A buffer Windows filled, up to its zero.
 fn text(buf: &[u16]) -> String {
     String::from_utf16_lossy(buf.split(|c| *c == 0).next().unwrap_or_default())
+}
+
+/// The id a shortcut holds, empty for none. Not `PROPVARIANT`'s own `to_string`, which has the exe
+/// import propsys.dll at load (`.github/windows-exe-imports.txt`).
+fn id_text(value: &PROPVARIANT) -> String {
+    // SAFETY: `vt` says which member of the union is set.
+    unsafe {
+        let value = &value.Anonymous.Anonymous;
+        match value.vt {
+            VT_BSTR => value.Anonymous.bstrVal.to_string(),
+            VT_LPWSTR if !value.Anonymous.pwszVal.is_null() => {
+                value.Anonymous.pwszVal.to_string().unwrap_or_default()
+            }
+            _ => String::new(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -165,7 +182,7 @@ mod tests {
             link.GetArguments(&mut args).unwrap();
             link.GetIconLocation(&mut icon, &mut index).unwrap();
             let store: IPropertyStore = link.cast().unwrap();
-            let id = store.GetValue(&PKEY_AppUserModel_ID).unwrap().to_string();
+            let id = id_text(&store.GetValue(&PKEY_AppUserModel_ID).unwrap());
             (text(&args), text(&icon), index, id)
         }
     }
