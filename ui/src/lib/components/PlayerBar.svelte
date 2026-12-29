@@ -52,6 +52,7 @@
 	import { currentLocale, t } from '$lib/i18n.svelte';
 	import LiveBadge from './LiveBadge.svelte';
 	import ShuffleMark from './ShuffleMark.svelte';
+	import PlaylistTags from './PlaylistTags.svelte';
 	import { SuggestedIcon } from '$lib/shuffleIcons';
 
 	let {
@@ -205,6 +206,7 @@
 			{/if}
 		{/key}
 		<div class="min-w-0">
+			<PlaylistTags bar videoId={playback.now?.videoId} />
 			<div class="flex items-center gap-1.5">
 				{#snippet title()}
 					<Marquee

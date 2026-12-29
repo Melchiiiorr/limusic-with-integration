@@ -21,6 +21,7 @@ They cannot conflict.
 | `src-tauri/fork-hooks.nsh` | The installer has Windows read the icon again. |
 | `ui/src/lib/assets/favicon-dark.svg` | The icon on a dark theme. |
 | `src-tauri/icons/icon.svg`, `small.png` | The icon's original, and its version for the tray. |
+| `ui/src/lib/components/PlaylistTags.svelte` | The playlists that hold the song playing, above its title. |
 | `ui/src/lib/companion.svelte.ts` | The server's state, for the page. |
 | `ui/src/lib/components/IntegrationsSettings.svelte`, `CompanionPrompt.svelte` | The settings tab and the approval prompt. |
 | `scripts/companion-e2e/` | The official Socket.IO client against our server. |
@@ -39,6 +40,7 @@ If one conflicts, take upstream's version and redo the change in the last column
 | `src-tauri/src/lib.rs` | Plugs the server in | `mod companion;`, `#[cfg(test)] mod fork;`, `companion::init(&handle);` in `setup` once `AppState` is managed, and the five `companion::companion_*` commands in `generate_handler!`. |
 | `src-tauri/src/lib.rs` | One identity on Windows | `mod shell_identity;`, `shell_identity::init();` at the top of `run`, `shell_identity::log();` after `init_logging`. All three for Windows only. |
 | `src-tauri/src/commands.rs` | Changes no event announces | `companion::notify(&state.app, Change::State)` at the end of `write_rating`, `playlist_created` in `create_playlist`, `playlist_deleted` in `delete_playlist`. |
+| `src-tauri/src/commands.rs` | A fresher playlist index when asked | `max_age_secs` in `sync_playlist_index`. |
 | `src-tauri/src/commands.rs` | Updates | `release_notes` and `BETA_MANIFEST` point here, at `releases/latest`. |
 | `src-tauri/src/hotkeys.rs` | The server likes like the hotkey does | `toggle_liked_music` is `pub(crate)`. |
 | `src-tauri/src/native.rs` | No official native app | `MANIFEST` points here; `const HANDOFF: bool = false` makes `key()` answer `None` and `hand_over()` return. |
@@ -47,7 +49,11 @@ If one conflicts, take upstream's version and redo the change in the last column
 | `ui/src/lib/components/SettingsDialog.svelte` | The tab, the issue address, the notice | The `integrations` entry in `TABS` and its branch, the two imports, the address in `openBugForm`, `fork_notice` in About. |
 | `ui/src/lib/settings-search.ts` | The tab is searchable | `'integrations'` in `SettingsTab`, and its two entries in `TABLE`. |
 | `ui/src/routes/+layout.svelte` | The approval prompt | The import and `<CompanionPrompt />`, beside `<LinkSharePrompt />`. |
-| `ui/src/lib/locales/en.json`, `fr.json` | Texts | `settings.integrations`, `settings.tabs.integrations` and `_hint`, `settings.about.fork_notice`. |
+| `ui/src/lib/player.svelte.ts`, `api.ts` | Songs added from elsewhere are noticed | `refreshSavedIndex` in place of the plain `syncPlaylistIndex` call in `loadSavedIndex`, and its `crawl?.edits.push` in `noteSavedIn` and `noteUnsavedFrom`. |
+| `ui/src/lib/components/AddToPlaylist.svelte` | Says which playlists already have the song | `holds`, `first` and the sort, the line under the title, the two headings, the badge, Enter skipping those that have it. |
+| `ui/src/lib/components/PlayerBar.svelte`, `NowPlaying.svelte`, `TheaterMode.svelte` | Playlist tags | `<PlaylistTags>` above the title, and 2rem more under the picture in the last two (`under`, `titleRoom`). |
+| `ui/src/lib/theme.svelte.ts`, `settings-search.ts`, `ui/src/lib/components/AppearanceSettings.svelte` | Their setting | `playlistTags`, after `playerAlbum` everywhere. |
+| `ui/src/lib/locales/en.json`, `fr.json` | Texts | `add_playlist.others` and `in_none`, `settings.themes.playlist_tags` and `_hint`, `settings.integrations`, `settings.tabs.integrations` and `_hint`, `settings.about.fork_notice`. |
 | `src-tauri/icons/*` | The fork's icon | Keep ours, never merge these. See "Icons". |
 | `src-tauri/tauri.windows.conf.json` | The installer's icon and hook | `bundle.windows.nsis.installerIcon` and `installerHooks`. |
 | `src-tauri/src/appicon.rs` | The tray icon | `bundled` reads `icons/small.png`. |

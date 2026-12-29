@@ -148,6 +148,8 @@ export const appearance = $state({
 	coverLyricRomanized: false,
 	/** The new layout's album and release year after the artists (#664). */
 	playerAlbum: true,
+	/** The playlists that hold the song playing, above its title (PlaylistTags.svelte). */
+	playlistTags: true,
 	/**
 	 * The now-playing view carries queue and lyrics itself, as tabs, and the player bar's two
 	 * buttons switch between them while it's open. Off, those buttons only ever open the floating
@@ -658,6 +660,7 @@ export function initTheme(): void {
 			'coverLyric',
 			'coverLyricRomanized',
 			'playerAlbum',
+			'playlistTags',
 			'tabbedPlayer',
 			'openPlayerOnPlay',
 			'emptyClickTogglesPlayer',

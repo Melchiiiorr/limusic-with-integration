@@ -87,6 +87,7 @@
 	import Ambient from './Ambient.svelte';
 	import TheaterClock from './TheaterClock.svelte';
 	import ShuffleMark from './ShuffleMark.svelte';
+	import PlaylistTags from './PlaylistTags.svelte';
 
 	const close = () => (ui.theaterOpen = false);
 
@@ -326,7 +327,7 @@
 		return () => ro.disconnect();
 	});
 	const titleRoom = $derived(
-		`${columns ? 6.5 : 8}rem - ${twoLines ? (columns ? 2.6 : 3.5) : 0}rem`
+		`${(columns ? 6.5 : 8) + (appearance.playlistTags ? 2 : 0)}rem - ${twoLines ? (columns ? 2.6 : 3.5) : 0}rem`
 	);
 	const side = $derived(
 		columns
@@ -647,6 +648,7 @@
 							in:fly={{ y: 10, duration: 420, easing: cubicOut }}
 							class={columns ? 'mt-6' : 'mt-8 text-center'}
 						>
+							<PlaylistTags videoId={playback.now?.videoId} center={!columns} class="mb-2" />
 							<h1
 								bind:this={titleEl}
 								class="font-heading leading-[1.15] font-bold tracking-tight {twoLines

@@ -55,6 +55,7 @@
 	import CommentsView from './CommentsView.svelte';
 	import Ambient from './Ambient.svelte';
 	import CoverLyric from './CoverLyric.svelte';
+	import PlaylistTags from './PlaylistTags.svelte';
 
 	// Off in settings, this view drops its tabs and the queue/lyrics panels stay in charge of both
 	// (see +layout): they paint above this (z-30 over z-20), so all this needs is to hand back the
@@ -151,8 +152,11 @@
 	// ponytail: 11rem is the block under the picture at its largest (the lyric line's two lines
 	// and its gaps, two lines of title, the artist line) added up, not measured. Raise it if that
 	// grows. `wantedVideoHeight` in player.svelte.ts mirrors the video budget.
-	const ART_SIDE = 'min(100cqw, 100cqh - 11rem, 44rem)';
-	const VIDEO_SIDE = 'min(100cqw, (100cqh - 11rem) * 16 / 9, 80rem)';
+	// The playlist tags' line is kept whether or not the song has any, so the cover keeps its size
+	// from one song to the next.
+	const under = $derived(appearance.playlistTags ? '13rem' : '11rem');
+	const ART_SIDE = $derived(`min(100cqw, 100cqh - ${under}, 44rem)`);
+	const VIDEO_SIDE = $derived(`min(100cqw, (100cqh - ${under}) * 16 / 9, 80rem)`);
 
 	// Clicking the artwork toggles playback, and flashes the action just taken over it so the click
 	// visibly did something. Read `paused` before the toggle: the backend event that flips it is a
@@ -592,6 +596,10 @@
 						     it. The title scales with the picture, so it reads as part of it rather
 						     than a caption. Without the lyric line it keeps the gap that line's closed
 						     slot plus this margin add up to. -->
+						<PlaylistTags
+							videoId={playback.now?.videoId}
+							class="{appearance.coverLyric ? 'mt-3' : 'mt-6'} -mb-1"
+						/>
 						<div
 							class="{appearance.coverLyric ? 'mt-3' : 'mt-6'} flex items-start gap-3"
 						>

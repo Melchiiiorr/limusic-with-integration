@@ -468,6 +468,11 @@
 					control: playerAlbumSwitch
 				})}
 				{@render row({
+					title: t('settings.themes.playlist_tags'),
+					desc: t('settings.themes.playlist_tags_hint'),
+					control: playlistTagsSwitch
+				})}
+				{@render row({
 					title: t('settings.themes.open_player'),
 					desc: t('settings.themes.open_player_hint'),
 					control: openPlayerSwitch
@@ -800,6 +805,10 @@
 		checked={appearance.playerAlbum}
 		disabled={appearance.classicPlayer}
 		onCheckedChange={(on) => setAppearance({ playerAlbum: on })}
+	/>{/snippet}
+{#snippet playlistTagsSwitch()}<Switch
+		checked={appearance.playlistTags}
+		onCheckedChange={(on) => setAppearance({ playlistTags: on })}
 	/>{/snippet}
 {#snippet openPlayerSwitch()}<Switch
 		checked={appearance.openPlayerOnPlay}

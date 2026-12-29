@@ -506,6 +506,8 @@
 			"cover_lyric_romanized_hint": "La ligne de paroles sous la pochette affiche la romanisation au lieu de l'écriture originale, pour les morceaux qui en disposent. L'onglet paroles conserve son propre interrupteur Romanisées. Nouvelle disposition uniquement.",
 			"player_album": "Album et année sous le titre",
 			"player_album_hint": "Affiche l'album et l'année de sortie du morceau après les artistes. Cliquer sur l'album l'ouvre. Nouvelle disposition uniquement.",
+			"playlist_tags": "Playlists au-dessus du titre",
+			"playlist_tags_hint": "Affiche celles de vos playlists qui contiennent déjà le morceau en cours, dans la barre de lecture, la vue lecteur et le mode cinéma. Cliquer sur l'une d'elles l'ouvre.",
 			"theater_clock": "Horloge en mode théâtre",
 			"theater_clock_hint": "Affiche l'heure dans un coin du mode théâtre, lorsqu'il occupe l'écran et que l'horloge système n'est pas visible.",
 			"theater_clock_side": "Coin de l'horloge",
