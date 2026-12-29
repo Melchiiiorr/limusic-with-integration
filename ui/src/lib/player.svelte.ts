@@ -1647,10 +1647,15 @@ export async function startRadio(
 	}
 }
 
+/** Songs on their way out of a playlist: which one, and what takes them off it once they are in the
+ *  playlists named `to`. */
+export type TrackMove = { from: string; finish: (songs: SongItem[], to: string) => Promise<void> };
+
 // Transient UI state for write actions.
 export const ui = $state({
 	addSongs: null as SongItem[] | null, // add-to-playlist picker target(s), full items for optimistic appends
-	newPlaylist: null as { songs: SongItem[]; title?: string } | null, // the create-playlist dialog, what to add to it, a name to start from
+	addMove: null as TrackMove | null, // set when the picker moves the songs rather than adds them
+	newPlaylist: null as { songs: SongItem[]; title?: string; move?: TrackMove | null } | null, // the create-playlist dialog, what to add to it, a name to start from
 	addPending: false, // one playlist batch at a time, even after the picker closes
 	share: null as BrowseItem | null, // the share modal's target
 	toast: null as Toast | null,
@@ -1769,8 +1774,8 @@ export function openAddToPlaylist(song: SongItem) {
 
 /** The create-playlist dialog. `songs` go into the new playlist once it exists: the picker's
  *  "New playlist" row hands over whatever it was opened for. `title` fills the name box. */
-export function openNewPlaylist(songs: SongItem[] = [], title?: string) {
-	ui.newPlaylist = { songs, title };
+export function openNewPlaylist(songs: SongItem[] = [], title?: string, move?: TrackMove | null) {
+	ui.newPlaylist = { songs, title, move };
 }
 
 async function addToOne(
@@ -1840,13 +1845,16 @@ async function addToOne(
  *
  * A playlist on this machine takes the lot in one write, local files included. A YouTube one is a
  * request per song, sequential because a bulk selection can be thousands of rows.
+ *
+ * Answers whether every song is in the playlist now, those that already were included: a move only
+ * takes them off the old one then.
  */
-export async function addSongsToPlaylist(target: BrowseItem, songs: SongItem[]): Promise<void> {
-	if (ui.addPending || !songs.length) return;
+export async function addSongsToPlaylist(target: BrowseItem, songs: SongItem[]): Promise<boolean> {
+	if (ui.addPending || !songs.length) return false;
 	const local = api.isLocalPlaylist(target.id);
 	if (!local && songs.some((s) => api.isLocalId(s.video_id))) {
 		toast.error(t('selection.local_playlist'));
-		return;
+		return false;
 	}
 	ui.addPending = true;
 	const epoch = auth.epoch;
@@ -1854,7 +1862,7 @@ export async function addSongsToPlaylist(target: BrowseItem, songs: SongItem[]):
 		const res = await addToOne(target, songs, false);
 		if (epoch !== auth.epoch || res.aborted) {
 			toast.error(t('selection.account_changed'));
-			return;
+			return false;
 		}
 		const playlist = target.title;
 		const { added, dupes, failure } = res;
@@ -1885,8 +1893,10 @@ export async function addSongsToPlaylist(target: BrowseItem, songs: SongItem[]):
 					: t('toasts.added_one', { playlist })
 			);
 		}
+		return failure === null;
 	} catch (e) {
 		toast.error(String(e));
+		return false;
 	} finally {
 		ui.addPending = false;
 	}
@@ -1901,11 +1911,10 @@ export async function addSongsToPlaylists(
 	targets: BrowseItem[],
 	songs: SongItem[],
 	mode: 'skip' | 'anyway'
-): Promise<void> {
-	if (ui.addPending || !targets.length || !songs.length) return;
+): Promise<boolean> {
+	if (ui.addPending || !targets.length || !songs.length) return false;
 	if (targets.length === 1 && mode === 'skip') {
-		await addSongsToPlaylist(targets[0], songs);
-		return;
+		return addSongsToPlaylist(targets[0], songs);
 	}
 	ui.addPending = true;
 	const epoch = auth.epoch;
@@ -1914,22 +1923,22 @@ export async function addSongsToPlaylists(
 		for (const target of targets) {
 			if (epoch !== auth.epoch) {
 				toast.error(t('selection.account_changed'));
-				return;
+				return false;
 			}
 			const local = api.isLocalPlaylist(target.id);
 			if (!local && songs.some((s) => api.isLocalId(s.video_id))) {
 				toast.error(t('selection.local_playlist'));
-				return;
+				return false;
 			}
 			const res = await addToOne(target, songs, mode === 'anyway');
 			if (epoch !== auth.epoch || res.aborted) {
 				toast.error(t('selection.account_changed'));
-				return;
+				return false;
 			}
 			if (res.failure !== null) {
 				const done = results.length;
 				toast.error(t('selection.playlists_partial', { done, total: targets.length, error: res.failure }));
-				return;
+				return false;
 			}
 			results.push({ target, added: res.added.length, dupes: res.dupes });
 		}
@@ -1954,16 +1963,19 @@ export async function addSongsToPlaylists(
 					: t('toasts.added_to_playlists', { count: touched.length })
 			);
 		}
+		return true;
 	} catch (e) {
 		toast.error(String(e));
+		return false;
 	} finally {
 		ui.addPending = false;
 	}
 }
 
 /** Open the picker to add several tracks at once (e.g. a whole album). */
-export function openAddManyToPlaylist(songs: SongItem[]) {
+export function openAddManyToPlaylist(songs: SongItem[], move: TrackMove | null = null) {
 	if (ui.addPending) return;
+	ui.addMove = move;
 	ui.addSongs = songs.length ? songs : null;
 }
 

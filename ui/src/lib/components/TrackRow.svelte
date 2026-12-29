@@ -151,6 +151,13 @@
 	}
 
 	function clickRow(e: MouseEvent) {
+		// Ctrl or Shift on a click picks rows, as in a file manager, select mode or not.
+		if (selection && selectionKey !== undefined && !selection.active && (e.ctrlKey || e.metaKey || e.shiftKey)) {
+			e.preventDefault();
+			selection.enter();
+			select(e.shiftKey);
+			return;
+		}
 		// In select mode the row selects; Enter (onKey) is what still plays it.
 		if (selectable) {
 			e.preventDefault();
@@ -255,6 +262,10 @@
 	tabindex="0"
 	data-ctx
 	onclick={clickRow}
+	onmousedown={(e) => {
+		// A Shift range of rows, not of the text between them.
+		if (selection && e.shiftKey) e.preventDefault();
+	}}
 	onkeydown={onKey}
 	data-selection-key={selectionKey}
 	data-selected={selectable ? selected : undefined}

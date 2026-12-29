@@ -7,6 +7,7 @@
 		ArrowDownWideNarrowIcon,
 		PlayListAddIcon,
 		PlayListRemoveIcon,
+		FolderTransferIcon,
 		RepeatIcon,
 		Cancel01Icon
 	} from '@hugeicons/core-free-icons';
@@ -23,11 +24,14 @@
 	let {
 		selection,
 		from,
-		onRemove
+		onRemove,
+		onMove
 	}: {
 		selection: TrackSelection;
 		from?: string;
 		onRemove?: (songs: SongItem[]) => Promise<void>;
+		/** Opens the picker to move them; same lists as `onRemove`, Liked Music apart. */
+		onMove?: (songs: SongItem[]) => void;
 	} = $props();
 	let busy = $state(false);
 	// Second click confirms: a bulk removal is not undoable, and the button sits next to Clear.
@@ -46,6 +50,21 @@
 		// Space activates these buttons, never the app-wide transport shortcut.
 		if (e.key === ' ') e.stopPropagation();
 		if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); selection.exit(); }
+	}
+
+	// The whole page's keys while select mode is on. A row or button that has the focus deals with
+	// its own first and stops them there.
+	function onWindowKey(e: KeyboardEvent) {
+		if (!selection.active || e.defaultPrevented || ui.addSongs || ui.newPlaylist || ui.settingsOpen) return;
+		if ((e.target as HTMLElement).closest?.('input, textarea, [contenteditable], [role=dialog], [role=alertdialog]')) return;
+		if (e.key === 'Escape') selection.exit();
+		else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') selection.selectAll();
+		else if (e.key === 'Delete' && onRemove && selection.count && !blocked && !e.repeat) {
+			// The same two steps as the button.
+			if (confirmRemove) remove();
+			else confirmRemove = true;
+		} else return;
+		e.preventDefault();
 	}
 
 	async function remove() {
@@ -91,6 +110,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={onWindowKey} />
+
 <!-- Floating, like the update banner and the toast above it, rather than a strip wedged between the
      header and row 1: the actions belong to the selection, not to a slot in the page, and a list
      that reflows the moment you tick a box is the thing you were aiming at moving. bottom-24 clears
@@ -102,7 +123,7 @@
 		class="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center"
 	>
 		<div
-			class="pointer-events-auto flex max-w-[min(44rem,calc(100vw-2rem))] flex-col gap-1 rounded-2xl border bg-card px-2 py-2 shadow-lg"
+			class="pointer-events-auto flex max-w-[min(58rem,calc(100vw-2rem))] flex-col gap-1 rounded-2xl border bg-card px-2 py-2 shadow-lg"
 			data-track-selection
 		>
 			<div class="flex flex-wrap items-center justify-center gap-1" role="group" aria-label={t('selection.actions')}>
@@ -130,10 +151,19 @@
 						<HugeiconsIcon icon={ArrowDownWideNarrowIcon} class="h-4 w-4" />
 					</Button>
 					{#if canAdd}
-						<Button variant="ghost" size="icon" disabled={blocked || ui.addPending} onkeydown={onKey}
-							title={t('player.add_to_playlist')} aria-label={t('player.add_to_playlist')}
+						<Button variant="ghost" size="sm" disabled={blocked || ui.addPending} onkeydown={onKey}
+							title={t('player.add_to_playlist')}
 							onclick={() => openAddManyToPlaylist([...selection.songs])}>
 							<HugeiconsIcon icon={PlayListAddIcon} class="h-4 w-4" />
+							{t('selection.add')}
+						</Button>
+					{/if}
+					{#if onMove}
+						<Button variant="ghost" size="sm" disabled={blocked || ui.addPending} onkeydown={onKey}
+							title={t('selection.move_hint')}
+							onclick={() => onMove([...selection.songs])}>
+							<HugeiconsIcon icon={FolderTransferIcon} class="h-4 w-4" />
+							{t('selection.move')}
 						</Button>
 					{/if}
 					{#if onRemove}
@@ -143,10 +173,11 @@
 								{t('selection.remove_confirm', { count: selection.count })}
 							</Button>
 						{:else}
-							<Button variant="ghost" size="icon" disabled={blocked} onkeydown={onKey}
-								title={t('selection.remove')} aria-label={t('selection.remove')}
+							<Button variant="ghost" size="sm" disabled={blocked} onkeydown={onKey}
+								title={t('selection.remove')}
 								onclick={() => (confirmRemove = true)}>
 								<HugeiconsIcon icon={PlayListRemoveIcon} class="h-4 w-4" />
+								{t('selection.remove_short')}
 							</Button>
 						{/if}
 					{/if}

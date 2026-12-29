@@ -61,7 +61,10 @@
 	// A file on disk has no YouTube identity, so only a playlist on this machine can hold one.
 	const hasLocalFiles = $derived(!!ui.addSongs?.some((s) => api.isLocalId(s.video_id)));
 	const targets = $derived(
-		hasLocalFiles ? playlists.filter((p) => api.isLocalPlaylist(p.id)) : playlists
+		(hasLocalFiles ? playlists.filter((p) => api.isLocalPlaylist(p.id)) : playlists).filter(
+			// Moving songs to the playlist they are in would take them off it.
+			(p) => p.id !== ui.addMove?.from
+		)
 	);
 	const songs = $derived(ui.addSongs ?? []);
 	// How many of the songs a playlist already holds, per the savedIn index.
@@ -107,6 +110,7 @@
 
 	function close() {
 		ui.addSongs = null;
+		ui.addMove = null;
 	}
 
 	function toggleSelect(id: string) {
@@ -121,19 +125,22 @@
 		else add('skip');
 	}
 
-	function add(mode: 'skip' | 'anyway') {
+	async function add(mode: 'skip' | 'anyway') {
 		// Snapshot before close(): both are derived from ui.addSongs, which close() clears.
 		const picked = chosen;
 		const batch = songs;
+		const move = ui.addMove;
 		close();
-		addSongsToPlaylists(picked, batch, mode);
+		const added = await addSongsToPlaylists(picked, batch, mode);
+		if (added) await move?.finish(batch, picked.map((p) => p.title).join(', '));
 	}
 
 	// Hands the songs to the create dialog, which adds them once the playlist exists.
 	function createNew() {
 		const songs = ui.addSongs ?? [];
+		const move = ui.addMove;
 		close();
-		openNewPlaylist(songs);
+		openNewPlaylist(songs, undefined, move);
 	}
 </script>
 
@@ -170,7 +177,11 @@
 				{/if}
 				<div class="min-w-0 flex-1">
 					<h2 class="font-heading text-base font-semibold">
-						{step === 'pick' ? t('player.add_to_playlist') : t('add_playlist.dupes_title')}
+						{step === 'dupes'
+							? t('add_playlist.dupes_title')
+							: ui.addMove
+								? t('selection.move_title', { count: songs.length })
+								: t('player.add_to_playlist')}
 					</h2>
 					{#if step === 'pick' && songs.length === 1}
 						<!-- Where the song already is, before anything is picked. -->
@@ -288,7 +299,11 @@
 						disabled={chosen.length === 0 || ui.addPending}
 						onclick={confirm}
 					>
-						{chosen.length === 1 ? t('add_playlist.confirm_one') : t('add_playlist.confirm')}
+						{ui.addMove
+							? t('selection.move')
+							: chosen.length === 1
+								? t('add_playlist.confirm_one')
+								: t('add_playlist.confirm')}
 						{#if chosen.length}
 							<!-- Pinned to the edge so the label never shifts. An odometer: one small element, so
 							     its transforms cost nothing (docs/UI-PERFORMANCE.md). -->

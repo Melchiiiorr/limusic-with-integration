@@ -8,9 +8,10 @@
 	// shadcn ghost button (the album's round bordered row).
 	let {
 		selection,
+		label = false,
 		class: className =
 			'flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition hover:bg-muted hover:text-foreground'
-	}: { selection: TrackSelection; class?: string } = $props();
+	}: { selection: TrackSelection; label?: boolean; class?: string } = $props();
 </script>
 
 <button
@@ -21,4 +22,5 @@
 	onclick={() => (selection.active ? selection.exit() : selection.enter())}
 >
 	<HugeiconsIcon icon={CursorMagicSelection04Icon} class="h-5 w-5" />
+	{#if label}{t('selection.start')}{/if}
 </button>

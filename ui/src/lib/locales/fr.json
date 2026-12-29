@@ -1368,6 +1368,13 @@
 		"signed_out": "Connectez-vous pour consulter votre historique d'écoute YouTube Music."
 	},
 	"selection": {
+		"start": "Sélectionner",
+		"add": "Ajouter à…",
+		"move": "Déplacer",
+		"move_hint": "Les ajouter à une autre playlist et les retirer de celle-ci",
+		"move_title": "Déplacer {count} morceau(x) vers…",
+		"moved": "{count} morceau(x) déplacé(s) vers {playlist}",
+		"remove_short": "Retirer",
 		"actions": "Actions sur les pistes sélectionnées",
 		"count": "{count} sélectionné(s)",
 		"selected": "Sélectionné",

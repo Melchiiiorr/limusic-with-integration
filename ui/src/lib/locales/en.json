@@ -114,6 +114,13 @@
 		"lyrics_hint": "Lyrics. Karaoke is on, and its switch is at the bottom of the lyrics."
 	},
 	"selection": {
+		"start": "Select",
+		"add": "Add to…",
+		"move": "Move",
+		"move_hint": "Add them to another playlist and take them off this one",
+		"move_title": "Move {count} to…",
+		"moved": "Moved {count} to {playlist}",
+		"remove_short": "Remove",
 		"actions": "Selected track actions",
 		"count": "{count} selected",
 		"selected": "Selected",

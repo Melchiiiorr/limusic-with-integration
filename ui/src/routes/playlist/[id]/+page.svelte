@@ -1154,7 +1154,7 @@
 
 	/** The bulk bar's Remove. One request for a normal playlist; Liked Music has only per-song
 	 *  unrate, so that one loops and keeps whichever rows failed. */
-	async function removeSelected(tracks: SongItem[]) {
+	async function removeSelected(tracks: SongItem[], done?: string) {
 		if (!pl) return;
 		const targets = tracks.filter((t) => isLiked || t.set_video_id);
 		if (!targets.length) return;
@@ -1184,7 +1184,7 @@
 				);
 				bumpLibraryTrackCount(id, -targets.length);
 				for (const s of targets) noteUnsavedFrom(id, s.video_id);
-				toast.success(t('toasts.removed_from_playlist'));
+				toast.success(done ?? t('toasts.removed_from_playlist'));
 			}
 			// A partial liked-music removal puts the rows that survived back where they were.
 			if (failed.size)
@@ -1196,6 +1196,37 @@
 			cacheCurrent();
 			toast.error(String(e));
 		}
+	}
+
+	let mounted = true;
+	$effect(() => () => {
+		mounted = false;
+	});
+
+	/** The bulk bar's Move: the picker adds them, and only once all are in do they leave here. A long
+	 *  batch can outlive this page, and `id` is then another playlist's, so it goes by its own. */
+	function moveSelected(tracks: SongItem[]) {
+		const from = id;
+		openAddManyToPlaylist(tracks, {
+			from,
+			finish: async (songs, to) => {
+				const done = t('selection.moved', { count: songs.length, playlist: to });
+				if (mounted && from === id && pl) return removeSelected(songs, done);
+				const rows = songs.filter((s) => s.set_video_id);
+				try {
+					await api.removeManyFromPlaylist(
+						from,
+						rows.map((s) => [s.video_id, s.set_video_id!] as [string, string])
+					);
+					bumpLibraryTrackCount(from, -rows.length);
+					for (const s of rows) noteUnsavedFrom(from, s.video_id);
+					invalidateCachedPrefix(`playlist:${from}`);
+					toast.success(done);
+				} catch (e) {
+					toast.error(String(e));
+				}
+			}
+		});
 	}
 
 	// The dialog stays up until the delete lands: a YouTube playlist is a round trip, and the page
@@ -1362,7 +1393,8 @@
 							</Button>
 							<TrackSelectButton
 								{selection}
-								class="-ml-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition hover:bg-muted hover:text-foreground"
+								label
+								class="-ml-1 flex h-9 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition hover:bg-muted hover:text-foreground"
 							/>
 						</div>
 						<!-- Pushed to the far end of the header, away from the play controls. At the narrowest window a
@@ -1418,6 +1450,7 @@
 				{selection}
 				from={pl.title}
 				onRemove={isLiked || editable ? removeSelected : undefined}
+				onMove={editable ? moveSelected : undefined}
 			/>
 			<div
 				class="p-4 transition-opacity {resorting ? 'opacity-50' : ''}"

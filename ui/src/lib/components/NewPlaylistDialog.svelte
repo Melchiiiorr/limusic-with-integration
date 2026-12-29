@@ -55,12 +55,14 @@
 		creating = true;
 		// Taken now: closing the dialog below clears `ui.newPlaylist`, and the songs with it.
 		const batch = songs;
+		const move = ui.newPlaylist?.move;
 		try {
 			const item = await createLibraryPlaylist(name, local);
 			close();
 			// Adding says what happened on its own ("Added to …"), which covers the creation too.
-			if (batch.length) await addSongsToPlaylist(item, batch);
-			else toast.success(t('toasts.playlist_created', { title: name }));
+			if (batch.length) {
+				if (await addSongsToPlaylist(item, batch)) await move?.finish(batch, item.title);
+			} else toast.success(t('toasts.playlist_created', { title: name }));
 		} catch (e) {
 			toast.error(String(e));
 		} finally {
