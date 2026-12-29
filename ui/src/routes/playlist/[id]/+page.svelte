@@ -98,7 +98,8 @@
 		forgetPlaylist,
 		lastPlaylistAdd,
 		lastPlaylistRemove,
-		refreshLocalPlaylists
+		refreshLocalPlaylists,
+		loadLibrary
 	} from '$lib/player.svelte';
 
 	// `$state.raw`, not `$state`: a deep proxy makes every read of a row go through a trap and
@@ -286,12 +287,15 @@
 	// The backdrop: a cover the playlist really has, else a random song's art. The collage isn't a
 	// cover anyone picked, and blown up behind the header it just repeats the rows below it.
 	// A playlist on this machine has the same problem: its thumbnail is only its first track's art.
+	// Nor Liked Music's thumb, a flat icon that fills the header with one shape.
 	// Blurred (#461), it is a 96px thumbnail: the 24px blur throws away everything finer, and the
 	// sharp 1200px one is what showed its pixels once stretched to the page's width.
 	const backdrop = $derived.by(() => {
 		const own =
 			pl?.cover ??
-			(pl?.thumbnail && !COLLAGE.test(pl.thumbnail) && !isLocalList ? pl.thumbnail : null);
+			(pl?.thumbnail && !COLLAGE.test(pl.thumbnail) && !isLocalList && !isLiked
+				? pl.thumbnail
+				: null);
 		if (appearance.blurPlaylistHeader) return thumb(own ?? bgImage, 96);
 		return thumb(own, 1200) ?? bgImage;
 	});
@@ -1690,13 +1694,15 @@
 				<Switch size="sm" checked={spotify.auto} onCheckedChange={setAutoUpdate} />
 			</label>
 		{/if}
-		{#if editable}
+		{#if editable || isLiked}
 			<button
 				class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
 				onclick={() => run(() => (editing = true))}
 			>
-				<HugeiconsIcon icon={PencilEdit02Icon} class="h-4 w-4" /> {t('player.edit_playlist')}
+				<HugeiconsIcon icon={PencilEdit02Icon} class="h-4 w-4" /> {isLiked ? t('player.customize_playlist') : t('player.edit_playlist')}
 			</button>
+		{/if}
+		{#if editable}
 			<button
 				class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-destructive/10"
 				onclick={() => run(() => (confirmingDelete = true))}
@@ -1707,7 +1713,7 @@
 	</div>
 {/if}
 
-{#if editable}
+{#if editable || isLiked}
 	<EditPlaylistDialog
 		bind:open={editing}
 		{id}
@@ -1718,6 +1724,10 @@
 		cover={pl?.cover}
 		fallback={pl?.thumbnail}
 		onchange={applyEdit}
+		onreset={() => {
+			void rereadRows();
+			void loadLibrary(true);
+		}}
 	/>
 {/if}
 

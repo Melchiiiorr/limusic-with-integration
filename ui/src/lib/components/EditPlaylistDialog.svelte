@@ -45,7 +45,8 @@
 		collaborative,
 		cover,
 		fallback,
-		onchange
+		onchange,
+		onreset
 	}: {
 		open: boolean;
 		id: string;
@@ -58,6 +59,8 @@
 		/** YouTube's own artwork, shown when there is no custom one. */
 		fallback?: string;
 		onchange: (patch: Edit) => void;
+		/** Liked Music's name, description and cover went back to YouTube's: read the page again. */
+		onreset?: () => void;
 	} = $props();
 
 	let draftName = $state('');
@@ -90,7 +93,9 @@
 	const preview = $derived(thumb(cover ?? fallback, 400));
 	// Kept on this machine (#251): nobody else can see it, so there is no visibility to set, and the
 	// artwork has no account to upload to.
-	const local = $derived(api.isLocalPlaylist(id));
+	const local = $derived(api.isLocalPlaylist(id) || id === api.LIKED_MUSIC_ID);
+	// YouTube's own playlist, dressed up on this machine only: what is typed here can be taken off.
+	const liked = $derived(id === api.LIKED_MUSIC_ID);
 
 	async function pickCover() {
 		// JPEG and PNG only, because that is what YouTube's uploader accepts (WebP comes back 415).
@@ -99,7 +104,7 @@
 		const picked = await pickFile({
 			multiple: false,
 			title: t('dialogs.edit_playlist.pick_artwork'),
-			filters: [{ name: t('dialogs.edit_playlist.image_filter'), extensions: ['jpg', 'jpeg', 'png'] }]
+			filters: [{ name: t('dialogs.edit_playlist.image_filter'), extensions: ['jpg', 'jpeg', 'png', ...(liked ? ['webp', 'gif'] : [])] }]
 		});
 		if (typeof picked === 'string') await storeCover(picked);
 	}
@@ -166,6 +171,21 @@
 			},
 			() => toast.error(t('toasts.could_not_copy_link'))
 		);
+	}
+
+	async function reset() {
+		if (saving || removing) return;
+		saving = true;
+		try {
+			await api.editPlaylistDetails(id, { name: '' });
+			if (cover) await storeCover(null);
+			open = false;
+			onreset?.();
+		} catch (e) {
+			toast.error(String(e));
+		} finally {
+			saving = false;
+		}
 	}
 
 	async function save() {
@@ -342,11 +362,18 @@
 				</div>
 			{/if}
 			<p class="text-xs text-muted-foreground">
-				{local
-					? t('dialogs.edit_playlist.local_artwork_note')
-					: t('dialogs.edit_playlist.artwork_note')}
+				{liked
+					? t('dialogs.edit_playlist.liked_note')
+					: local
+						? t('dialogs.edit_playlist.local_artwork_note')
+						: t('dialogs.edit_playlist.artwork_note')}
 			</p>
 			<Dialog.Footer>
+				{#if liked}
+					<Button type="button" variant="ghost" class="sm:mr-auto" disabled={saving || removing} onclick={reset}>
+						{t('dialogs.edit_playlist.liked_reset')}
+					</Button>
+				{/if}
 				<Button type="button" variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 				<Button type="submit" disabled={saving || collabBusy || !draftName.trim()}>
 					{saving ? t('common.loading') : t('dialogs.edit_playlist.save_btn')}

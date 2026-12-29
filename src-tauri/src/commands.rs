@@ -1394,6 +1394,9 @@ pub async fn get_library(state: St<'_>) -> Result<Vec<BrowseItem>, String> {
         if let Some(cover) = custom_cover(&state, &item.id) {
             item.thumbnail = Some(cover);
         }
+        if item.id == LIKED_MUSIC_ID {
+            crate::liked::rename(&state.db, &mut item.title);
+        }
     }
     Ok(items)
 }
@@ -1486,6 +1489,9 @@ pub async fn get_playlist(
     let mut page = state.it.playlist(client, &id, sort).await.map_err(|e| e.to_string())?;
     // Alongside YouTube's own thumbnail, not over it: the dialog offers to drop the custom one.
     page.cover = custom_cover(&state, &id);
+    if id == LIKED_MUSIC_ID {
+        crate::liked::dress(&state.db, &mut page.title, &mut page.description);
+    }
     // YouTube's header only calls a playlist collaborative once someone has joined it, so one
     // opened from here reads closed until then. Read only: a private playlist can't take collaborators, so the
     // mark doesn't count there, and only the commands that change it ever write it.
@@ -2350,6 +2356,11 @@ pub async fn edit_playlist_details(
             .edit_local_playlist(key, name, description.as_deref(), crate::db::now_secs())
             .map_err(db_err);
     }
+    // YouTube's own to name, so ours stays on this machine.
+    if playlist_id == LIKED_MUSIC_ID {
+        crate::liked::edit(&state.db, name.as_deref(), description.as_deref());
+        return Ok(());
+    }
     if privacy.as_deref().is_some_and(|p| !matches!(p, "PUBLIC" | "UNLISTED" | "PRIVATE")) {
         return Err(format!("Unknown playlist privacy {privacy:?}."));
     }
@@ -2438,11 +2449,15 @@ pub(crate) fn store_cover(
     // What YouTube's uploader will take. WebP is not on the list: it answers 415 for one, and a
     // cover that only works on this machine is worse than one the picker never offered.
     const IMAGE_EXTS: [&str; 3] = ["jpg", "jpeg", "png"];
+    // Liked Music's never goes up there, so it can be anything the webview draws.
+    let stays_here = playlist_id == LIKED_MUSIC_ID;
 
     let key = cover_key(playlist_id);
     let stored = state.db.get_setting(&key);
     let ext = src.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
-    if !IMAGE_EXTS.contains(&ext.as_str()) {
+    if !IMAGE_EXTS.contains(&ext.as_str())
+        && !(stays_here && matches!(ext.as_str(), "webp" | "gif"))
+    {
         return Err("Pick a JPEG or PNG image: YouTube Music won't take anything else.".into());
     }
     // ponytail: a flat size cap instead of downscaling. It keeps a 40px sidebar thumb from
@@ -2494,7 +2509,11 @@ pub struct CoverResult {
 /// playlist's cover on this machine. Signed out (or On Repeat, which YouTube has never heard of),
 /// there is nothing to sync and local is all there ever was.
 fn sync_cover(state: &Arc<AppState>, playlist_id: &str, path: String) {
-    if playlist_id == ON_REPEAT_ID || is_local_playlist(playlist_id) || !state.it.is_logged_in() {
+    if playlist_id == ON_REPEAT_ID
+        || playlist_id == LIKED_MUSIC_ID
+        || is_local_playlist(playlist_id)
+        || !state.it.is_logged_in()
+    {
         return;
     }
     let state = Arc::clone(state);
@@ -2532,7 +2551,11 @@ async fn clear_cover_on_youtube(
     state: &Arc<AppState>,
     playlist_id: &str,
 ) -> Result<Option<String>, String> {
-    if playlist_id == ON_REPEAT_ID || is_local_playlist(playlist_id) || !state.it.is_logged_in() {
+    if playlist_id == ON_REPEAT_ID
+        || playlist_id == LIKED_MUSIC_ID
+        || is_local_playlist(playlist_id)
+        || !state.it.is_logged_in()
+    {
         return Ok(None);
     }
     let client = metadata_client(state)?;

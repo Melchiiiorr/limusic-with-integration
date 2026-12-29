@@ -27,6 +27,7 @@ mod karaoke;
 mod karaoke_model;
 mod karaoke_runtime;
 mod lastfm;
+mod liked;
 mod limusic;
 mod listenbrainz;
 mod listentogether;

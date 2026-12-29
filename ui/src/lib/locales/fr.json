@@ -135,6 +135,7 @@
 		"remove_rating": "Supprimer la note",
 		"shuffle_play": "Lecture aléatoire",
 		"add_to_shortcuts": "Ajouter aux raccourcis",
+		"customize_playlist": "Personnaliser",
 		"edit_playlist": "Modifier la playlist",
 		"delete_playlist": "Supprimer la playlist",
 		"remove_dislike": "Retirer le « Je n'aime pas »",
@@ -904,6 +905,8 @@
 	},
 	"dialogs": {
 		"edit_playlist": {
+			"liked_note": "Uniquement sur cet ordinateur : YouTube Music garde son nom et son image. Une image carrée au format JPEG, PNG, WebP ou GIF est idéale.",
+			"liked_reset": "Rétablir l'original",
 			"title": "Modifier la playlist",
 			"new_title": "Créer une playlist",
 			"new_desc": "Créez une nouvelle playlist pour organiser votre musique.",

@@ -344,6 +344,7 @@
 		"remove_rating": "Remove rating",
 		"shuffle_play": "Shuffle play",
 		"add_to_shortcuts": "Add to shortcuts",
+		"customize_playlist": "Customize",
 		"edit_playlist": "Edit playlist",
 		"delete_playlist": "Delete playlist",
 		"remove_dislike": "Remove dislike",
@@ -1254,6 +1255,8 @@
 	},
 	"dialogs": {
 		"edit_playlist": {
+			"liked_note": "Only on this computer: YouTube Music keeps its own name and cover. A square JPEG, PNG, WebP or GIF works best.",
+			"liked_reset": "Back to the original",
 			"title": "Edit Playlist",
 			"new_title": "Create Playlist",
 			"new_desc": "Create a new playlist to organize your songs.",
