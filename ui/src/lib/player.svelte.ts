@@ -649,28 +649,49 @@ export async function loadSavedIndex() {
 	};
 	// Before the crawl as well as after: a stale index can take a while to re-walk, and the stored
 	// list is right for every playlist that hasn't changed hands since.
-	const applyReadOnly = () =>
-		api
-			.readonlyPlaylists()
-			.then((ids) => {
-				if (generation === libraryGeneration) savedIn.readOnly = ids;
-			})
-			.catch(() => {});
-	await applyReadOnly();
+	await loadReadOnly();
 	await api
 		.playlistIndex()
 		.then(apply)
 		.catch(() => {});
-	await api
-		.syncPlaylistIndex()
-		.then(apply)
-		.catch(() => {});
-	await applyReadOnly();
+	await refreshSavedIndex();
+}
+
+async function loadReadOnly() {
+	const generation = libraryGeneration;
+	const ids = await api.readonlyPlaylists().catch(() => null);
+	if (ids && generation === libraryGeneration) savedIn.readOnly = ids;
+}
+
+/** The crawl under way: whose library it walks, and the adds and removes made since it began. */
+let crawl: { generation: number; edits: (() => void)[] } | null = null;
+let crawled = { generation: -1, at: 0 };
+const INDEX_MAX_AGE_SECS = 600;
+
+/**
+ * Walk the playlists again, for the songs added from another device or program: at most every
+ * `everySecs`, and not when the last walk (another launch's included) is under ten minutes old. One
+ * at a time. What it read of a playlist can be older than an add made here meanwhile, so those are
+ * put back on top of its answer.
+ */
+export async function refreshSavedIndex(everySecs = INDEX_MAX_AGE_SECS) {
+	const generation = libraryGeneration;
+	if (crawl?.generation === generation) return;
+	if (crawled.generation === generation && Date.now() - crawled.at < everySecs * 1000) return;
+	const mine = (crawl = { generation, edits: [] as (() => void)[] });
+	const map = await api.syncPlaylistIndex(INDEX_MAX_AGE_SECS).catch(() => null);
+	if (crawl === mine) crawl = null;
+	if (!map || generation !== libraryGeneration) return;
+	crawled = { generation, at: Date.now() };
+	savedIn.map = map;
+	for (const redo of mine.edits) redo();
+	await loadReadOnly();
 }
 
 /** Every one of `videoIds` is now in `playlistId`, refused duplicates included: YouTube saying the
  *  playlist already holds a track is the same fact the mark shows. */
 export function noteSavedIn(playlistId: string, videoIds: string[]) {
+	crawl?.edits.push(() => noteSavedIn(playlistId, videoIds));
 	for (const videoId of videoIds) {
 		const ids = savedIn.map[videoId] ?? [];
 		if (!ids.includes(playlistId)) savedIn.map[videoId] = [...ids, playlistId];
@@ -678,6 +699,7 @@ export function noteSavedIn(playlistId: string, videoIds: string[]) {
 }
 
 export function noteUnsavedFrom(playlistId: string, videoId: string) {
+	crawl?.edits.push(() => noteUnsavedFrom(playlistId, videoId));
 	const ids = savedIn.map[videoId];
 	if (ids?.includes(playlistId)) savedIn.map[videoId] = ids.filter((id) => id !== playlistId);
 }

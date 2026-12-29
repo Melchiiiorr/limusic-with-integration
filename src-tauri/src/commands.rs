@@ -2014,9 +2014,11 @@ pub fn playlist_index(state: St<'_>) -> std::collections::HashMap<String, Vec<St
 /// So the crawl is the price, and it is paid at most once every `PLAYLIST_INDEX_TTL_SECS`, on a
 /// launch or a sign-in. Playlists you merely saved are skipped: they are someone else's, so "you
 /// saved this song to it" would be a lie, and their long mixes would double the walk.
+/// `max_age_secs` asks for a fresher answer than that, for songs added from somewhere else.
 #[tauri::command]
 pub async fn sync_playlist_index(
     state: St<'_>,
+    max_age_secs: Option<i64>,
 ) -> Result<std::collections::HashMap<String, Vec<String>>, String> {
     if !state.it.is_logged_in() {
         // What is left is the playlists on this machine, which no account owns.
@@ -2029,7 +2031,7 @@ pub async fn sync_playlist_index(
         // A stamp from before the read-only list existed doesn't cover it: crawl once more.
         .filter(|_| state.db.get_setting(PLAYLIST_INDEX_READONLY).is_some())
         .and_then(|at| at.parse::<i64>().ok())
-        .map(|at| at + PLAYLIST_INDEX_TTL_SECS);
+        .map(|at| at + max_age_secs.unwrap_or(PLAYLIST_INDEX_TTL_SECS));
     if fresh_until.is_some_and(|until| now_secs() < until) {
         return Ok(state.db.playlist_memberships());
     }

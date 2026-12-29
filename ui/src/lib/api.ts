@@ -898,7 +898,8 @@ export const playlistIndex = () => invoke<Record<string, string[]>>('playlist_in
  * Re-walk your own playlists and answer with the rebuilt map. Skips the crawl while the stored one
  * is still inside its window, so calling this on every launch is cheap.
  */
-export const syncPlaylistIndex = () => invoke<Record<string, string[]>>('sync_playlist_index');
+export const syncPlaylistIndex = (maxAgeSecs: number) =>
+	invoke<Record<string, string[]>>('sync_playlist_index', { maxAgeSecs });
 /** The library playlists the last `syncPlaylistIndex` crawl found you can't edit: saved ones that
  *  belong to someone else. Empty until that crawl has run. */
 export const readonlyPlaylists = () => invoke<string[]>('readonly_playlists');

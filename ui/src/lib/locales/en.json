@@ -142,6 +142,8 @@
 		"confirm_one": "Add to playlist",
 		"dupes_title": "Duplicates found",
 		"dupes_there": "Already there",
+		"others": "Other playlists",
+		"in_none": "Not in any of your playlists yet",
 		"dupes_of": "{count} of {total} already there",
 		"dupes_skip": "Skip duplicates",
 		"skip_hint": "Add only what's missing",

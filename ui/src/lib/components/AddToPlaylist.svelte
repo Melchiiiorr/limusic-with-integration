@@ -8,6 +8,7 @@
 		Add01Icon,
 		ArrowLeft01Icon,
 		Cancel01Icon,
+		CheckmarkCircle03Icon,
 		ComputerIcon,
 		Copy01Icon,
 		SquareArrowRightDoubleIcon,
@@ -22,7 +23,8 @@
 		openNewPlaylist,
 		savedIn,
 		library,
-		loadLibrary
+		loadLibrary,
+		refreshSavedIndex
 	} from '$lib/player.svelte';
 	import { Button } from '$lib/components/ui/button';
 
@@ -61,22 +63,23 @@
 	const targets = $derived(
 		hasLocalFiles ? playlists.filter((p) => api.isLocalPlaylist(p.id)) : playlists
 	);
+	const songs = $derived(ui.addSongs ?? []);
+	// How many of the songs a playlist already holds, per the savedIn index.
+	const holds = (id: string) => songs.filter((s) => savedIn.map[s.video_id]?.includes(id)).length;
+	// One song: the playlists that have it come first, under their own heading. As it was when the
+	// picker opened: a row that moved while the index refreshes would be clicked by mistake.
+	let first = $state<string[]>([]);
+	const isFirst = (id: string) => first.includes(id);
 	// ponytail: plain substring, not fuzzy. A library is tens of playlists, and "rap" finding
 	// "Rap Caviar" is what issue #100 actually asked for.
 	const matches = $derived(
-		targets.filter((p) => p.title.toLowerCase().includes(filter.trim().toLowerCase()))
+		targets
+			.filter((p) => p.title.toLowerCase().includes(filter.trim().toLowerCase()))
+			.sort((a, b) => Number(isFirst(b.id)) - Number(isFirst(a.id)))
 	);
 	const chosen = $derived(targets.filter((p) => selectedIds.includes(p.id)));
-	const songs = $derived(ui.addSongs ?? []);
-	// How many of the songs each chosen playlist already holds, per the savedIn index.
-	const dupeRows = $derived(
-		chosen
-			.map((pl) => ({
-				pl,
-				n: songs.filter((s) => savedIn.map[s.video_id]?.includes(pl.id)).length
-			}))
-			.filter((r) => r.n)
-	);
+	const heldBy = $derived(targets.filter((p) => holds(p.id)));
+	const dupeRows = $derived(chosen.map((pl) => ({ pl, n: holds(pl.id) })).filter((r) => r.n));
 	const dupeTotal = $derived(dupeRows.reduce((sum, r) => sum + r.n, 0));
 	// Playlists on this machine never hold a song twice, so "Add anyway" skips those too.
 	const localDupes = $derived(
@@ -94,7 +97,11 @@
 			filter = '';
 			selectedIds = [];
 			step = 'pick';
-			untrack(() => loadLibrary(true));
+			untrack(() => {
+				first = songs.length === 1 ? library.items.map((i) => i.id).filter(holds) : [];
+				loadLibrary(true);
+				refreshSavedIndex();
+			});
 		}
 	});
 
@@ -165,7 +172,16 @@
 					<h2 class="font-heading text-base font-semibold">
 						{step === 'pick' ? t('player.add_to_playlist') : t('add_playlist.dupes_title')}
 					</h2>
-					{#if step === 'dupes'}
+					{#if step === 'pick' && songs.length === 1}
+						<!-- Where the song already is, before anything is picked. -->
+						<p class="truncate text-xs {heldBy.length ? 'font-medium' : 'text-muted-foreground'}">
+							{heldBy.length > 1
+								? t('library.saved_in_many', { count: heldBy.length })
+								: heldBy.length
+									? t('library.saved_in_one', { playlist: heldBy[0].title })
+									: t('add_playlist.in_none')}
+						</p>
+					{:else if step === 'dupes'}
 						<p class="truncate text-xs text-muted-foreground">
 							{songs.length === 1 ? songs[0].title : t('library.songs_count', { count: songs.length })}
 						</p>
@@ -198,8 +214,9 @@
 						bind:value={filter}
 						placeholder={t('library.search_playlists')}
 						onkeydown={(e) => {
-							if (e.key === 'Enter' && matches[0]) {
-								toggleSelect(matches[0].id);
+							const target = matches.find((p) => !holds(p.id)) ?? matches[0];
+							if (e.key === 'Enter' && target) {
+								toggleSelect(target.id);
 							}
 						}}
 						class="mb-2 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -209,7 +226,17 @@
 					<p class="p-2 text-sm text-muted-foreground">{t('common.loading')}</p>
 				{:else if matches.length}
 					<div class="min-h-0 flex-1 overflow-y-auto">
-						{#each matches as pl (pl.id)}
+						{#each matches as pl, i (pl.id)}
+							{@const n = holds(pl.id)}
+							{#if first.length && (i === 0 || isFirst(pl.id) !== isFirst(matches[i - 1].id))}
+								<p
+									class="px-2 pt-2 pb-1 text-[10px] font-semibold tracking-[0.14em] uppercase {isFirst(pl.id)
+										? ''
+										: 'text-muted-foreground'}"
+								>
+									{isFirst(pl.id) ? t('library.saved_in') : t('add_playlist.others')}
+								</p>
+							{/if}
 							<button
 								class="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-accent/10"
 								onclick={() => toggleSelect(pl.id)}
@@ -229,7 +256,7 @@
 								{:else}
 									<div class="h-10 w-10 rounded-md bg-muted"></div>
 								{/if}
-								<div class="min-w-0">
+								<div class="min-w-0 flex-1">
 									<div class="truncate text-sm font-medium">{pl.title}</div>
 									{#if pl.subtitle}
 										<div class="flex items-center gap-1 truncate text-xs text-muted-foreground">
@@ -240,6 +267,14 @@
 										</div>
 									{/if}
 								</div>
+								{#if n}
+									<span
+										class="flex h-6 shrink-0 items-center gap-1 rounded-full bg-foreground/10 pr-2.5 pl-1.5 text-xs font-medium tabular-nums"
+									>
+										<HugeiconsIcon icon={CheckmarkCircle03Icon} class="h-3.5 w-3.5" />
+										{songs.length === 1 ? t('add_playlist.dupes_there') : `${n}/${songs.length}`}
+									</span>
+								{/if}
 							</button>
 						{/each}
 					</div>

@@ -1392,6 +1392,8 @@
 		"confirm_one": "Ajouter à la playlist",
 		"dupes_title": "Doublons détectés",
 		"dupes_there": "Déjà présent",
+		"others": "Autres playlists",
+		"in_none": "Dans aucune de vos playlists",
 		"dupes_of": "{count} sur {total} sont déjà présents",
 		"dupes_skip": "Ignorer les doublons",
 		"skip_hint": "Ajouter uniquement les nouveaux titres",
