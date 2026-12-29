@@ -47,6 +47,8 @@ mod potoken;
 mod preview;
 mod romanize;
 mod session;
+#[cfg(target_os = "windows")]
+mod shell_identity;
 mod spotify;
 mod state;
 mod stats;
@@ -832,6 +834,8 @@ fn autostart_entry_lost(name: &str) -> bool {
 /// §startup.
 pub fn run() {
     let _ = STARTED.set(std::time::Instant::now());
+    #[cfg(target_os = "windows")]
+    shell_identity::init();
     // Before anything else, the window and the single-instance guard included: once the user moved
     // to the new Limusic, this launch is its (D119).
     native::hand_over();
@@ -1104,6 +1108,8 @@ pub fn run() {
             let data_dir = app.path().app_data_dir().unwrap_or_else(|_| std::env::temp_dir());
             std::fs::create_dir_all(&data_dir).ok();
             init_logging(&data_dir);
+            #[cfg(target_os = "windows")]
+            shell_identity::log();
             if let Some(why) = native::NOT_HANDED.get() {
                 tracing::warn!("native: the launch stayed here: {why}");
             }
